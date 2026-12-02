@@ -90,7 +90,37 @@ async function remoteRequest(path, options={}){
  const resp=await fetch(API+path,{...options,headers});const text=await resp.text();let payload;try{payload=text?JSON.parse(text):null}catch{payload=text}
  if(!resp.ok){const msg=payload?.message||payload?.msg||payload?.error_description||payload?.error||payload?.hint||`Solicitud rechazada (${resp.status})`;throw Error(String(msg))}return payload;
 }
-async function recoverSession(){let old=null;try{old=JSON.parse(localStorage.getItem(keyName)||'null')}catch{}if(!old)return;storeSession(old);try{if(old.expires_at && Date.now()/1000>=old.expires_at-45)await refreshToken();await remoteRequest('/auth/v1/user');await loadRemote();}catch(e){storeSession(null);notify('La sesión guardada expiró. Vuelve a iniciar sesión.',true);setSessionUI()}}
+async function recoverSession(){
+ const fragment=new URLSearchParams(window.location.hash.replace(/^#/,''));
+ if(fragment.has('error')){
+   const reason=fragment.get('error_description')||fragment.get('error')||'No se pudo confirmar la cuenta.';
+   window.history.replaceState(null,'',window.location.pathname+window.location.search);
+   notify(reason,true);
+   return;
+ }
+ if(fragment.has('access_token')&&fragment.has('refresh_token')){
+   storeSession({
+     access_token:fragment.get('access_token'), refresh_token:fragment.get('refresh_token'),
+     token_type:fragment.get('token_type')||'bearer',
+     expires_in:Number(fragment.get('expires_in')||3600),
+     expires_at:Math.floor(Date.now()/1000)+Number(fragment.get('expires_in')||3600)
+   });
+   window.history.replaceState(null,'',window.location.pathname+window.location.search);
+ }
+ let old=null;try{old=JSON.parse(localStorage.getItem(keyName)||'null')}catch{}
+ if(!old)return;
+ storeSession(old);
+ try{
+   if(old.expires_at && Date.now()/1000>=old.expires_at-45)await refreshToken();
+   await remoteRequest('/auth/v1/user');await loadRemote();
+ }catch(e){
+   storeSession(null);
+   notify(e.message?.includes('perfil aún no está habilitado')
+     ?'Correo confirmado. Tu cuenta está pendiente de aprobación por el administrador.'
+     :'No fue posible iniciar la sesión. Inicia sesión de nuevo.',true);
+   setSessionUI();
+ }
+}
 async function refreshToken(){if(!state.session?.refresh_token)throw Error('No hay credencial de renovación');const x=await remoteRequest('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:state.session.refresh_token})});storeSession({...state.session,...x,expires_at:Math.floor(Date.now()/1000)+x.expires_in})}
 async function verifyToken(){if(state.session?.expires_at && Date.now()/1000>state.session.expires_at-90)await refreshToken();}
 async function loadRemote(){if(!state.session)return;await verifyToken();const user=await remoteRequest('/auth/v1/user');let p=await remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active&user_id=eq.'+encodeURIComponent(user.id));state.profile=p?.[0]??{role:'consulta',active:false};if(!state.profile.active)throw Error('Tu perfil aún no está habilitado');const [houses,prices,settings]=await Promise.all([
@@ -101,7 +131,7 @@ async function loadRemote(){if(!state.session)return;await verifyToken();const u
 function setSessionUI(){let logged=Boolean(state.session),role=stateRole();ui('authButton').classList.toggle('hidden',logged);ui('logoutButton').classList.toggle('hidden',!logged);ui('rolePill').textContent=logged?`Rol: ${role}`:'Vista previa';ui('connectionLabel').textContent=state.remote?'Datos sincronizados':'Vista de demostración';ui('demoBanner').classList.toggle('hidden',state.remote);const live=ui('livePill');live.classList.toggle('is-live',state.real);live.querySelector('span:last-child').textContent=state.remote?(state.real?'Actualización en vivo':'Conectado · sincronización'):'Modo demostración';ui('syncText').textContent=state.lastSync?'Última sincronización '+state.lastSync.toLocaleTimeString('es-CO'):'Datos base';}
 function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta de consulta';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta de consulta':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');}
 async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.trim(),password=ui('authPassword').value;ui('authError').classList.add('hidden');ui('authSubmit').disabled=true;try{
- const mode=state.authMode;const data=await remoteRequest(mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password})});
+ const mode=state.authMode;const redirect='https://allegranza-smart-inventory.netlify.app/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify({email,password})});
  if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify('Sesión iniciada. Datos reales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
