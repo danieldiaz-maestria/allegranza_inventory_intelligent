@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1730" />
+  <meta name="description" content="Allegranza Smart Inventory: gestión interactiva y en tiempo real del inventario de 120 viviendas." />
+  <title>Allegranza · Inventario inteligente</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">A<span>✧</span></div>
+      <div><strong>ALLEGRANZA</strong><small>SMART INVENTORY</small></div>
+    </div>
+    <div class="side-label">GESTIÓN COMERCIAL</div>
+    <nav class="nav" aria-label="Navegación principal">
+      <button class="nav-item active" data-view="plano"><span class="nav-icon">▦</span> Plano interactivo</button>
+      <button class="nav-item" data-view="listas"><span class="nav-icon">▤</span> Listas comerciales</button>
+      <button class="nav-item" data-view="catalogo"><span class="nav-icon">⌂</span> Inventario de viviendas</button>
+      <button class="nav-item" data-view="actividad"><span class="nav-icon">◷</span> Historial de cambios</button>
+    </nav>
+    <div class="side-bottom">
+      <div class="secure-tag"><span class="secure-dot"></span><span id="connectionLabel">Vista de demostración</span></div>
+      <div class="side-info">Proyecto residencial<br><strong>120 viviendas · 4 etapas</strong><br>Popayán, Cauca</div>
+      <button id="authButton" class="btn btn-light btn-full">Iniciar sesión</button>
+      <button id="logoutButton" class="btn btn-ghost btn-full hidden">Cerrar sesión</button>
+      <p class="side-note">Las X del plano original son referencias gráficas, no ventas confirmadas.</p>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><span class="eyebrow">PLATAFORMA DE GESTIÓN · ALLEGRANZA</span><h1 id="viewTitle">Inventario comercial</h1><p id="viewSubtitle">Control visual de la disponibilidad, las listas y las etapas del proyecto.</p></div>
+      <div class="top-actions"><div class="live-pill" id="livePill"><span class="live-dot"></span><span>Modo demostración</span></div><span id="rolePill" class="role-pill">Vista previa</span></div>
+    </header>
+
+    <section id="kpis" class="kpi-grid" aria-label="Indicadores del inventario">
+      <div class="kpi kpi-main"><div class="kpi-top">VIVIENDAS TOTALES <span>⌂</span></div><div class="kpi-value" id="kpiTotal">120</div><div class="kpi-foot">4 etapas · 9 manzanas</div></div>
+      <div class="kpi"><div class="kpi-top">DISPONIBLES <span class="mini-dot green"></span></div><div class="kpi-value" id="kpiAvailable">15</div><div class="kpi-foot">Habilitadas para comercializar</div></div>
+      <div class="kpi"><div class="kpi-top">RESERVADAS <span class="mini-dot amber"></span></div><div class="kpi-value" id="kpiReserved">0</div><div class="kpi-foot">En proceso de adquisición</div></div>
+      <div class="kpi"><div class="kpi-top">VENDIDAS <span class="mini-dot red"></span></div><div class="kpi-value" id="kpiSold">0</div><div class="kpi-foot" id="kpiSoldFoot">Sin ventas confirmadas registradas</div></div>
+    </section>
+
+    <div id="demoBanner" class="notice"><strong>Vista de exploración.</strong> Se visualiza el inventario base del plano. Para actualizar las ventas reales, inicia sesión con una cuenta autorizada. Las marcas históricas del plano no se han convertido en ventas.</div>
+
+    <section id="planoView" class="view visible">
+      <div class="workspace">
+        <div class="panel map-panel">
+          <div class="panel-heading"><div><span class="eyebrow teal">PLANO GENERAL</span><h2>120 casas, una sola vista</h2></div><div class="heading-end"><button class="control-btn" id="resetFilters">Limpiar filtros</button><button class="control-btn" id="zoomReset" title="Volver a escala normal">Restablecer zoom</button></div></div>
+          <div class="filter-row"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104">104 m²</option><option value="108">108 m²</option><option value="110">110 m²</option><option value="113">113 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
+          <div class="map-wrap" id="mapWrap"><div class="map-inner" id="mapInner"><img id="planImage" src="./assets/plano-allegranza.webp" alt="Plano urbanístico real de Allegranza con 120 viviendas"/><svg id="planOverlay" aria-label="Viviendas seleccionables en el plano" viewBox="0 0 1350 1000" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
+          <div class="map-footer"><div class="legend"><span><i class="status-key available"></i> Disponible</span><span><i class="status-key reserved"></i> Reservada</span><span><i class="status-key sold"></i> Vendida</span><span><i class="status-key locked"></i> No habilitada</span><span><i class="status-key selected"></i> Seleccionada</span></div><div class="zoom-tools"><button id="zoomOut" aria-label="Alejar mapa">−</button><span id="zoomLabel">100 %</span><button id="zoomIn" aria-label="Acercar mapa">+</button></div></div>
+        </div>
+        <aside class="panel detail-panel"><div class="detail-heading"><span class="eyebrow teal">FICHA COMERCIAL</span><span class="number-chip" id="detailNumber">—</span></div><div id="detailContent" class="detail-content"><div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre uno de los círculos del plano para consultar la lista, tipología, precio y estado comercial.</p></div></div></aside>
+      </div>
+    </section>
+
+    <section id="listasView" class="view"><div class="section-header"><div><span class="eyebrow teal">REGLA COMERCIAL POR TIPOLOGÍA</span><h2>Avance independiente de cada tipo de casa</h2><p>Cada tipología abre su siguiente lista solamente al agotar el grupo anterior. Administración puede habilitar grupos de forma anticipada.</p></div></div><div id="cohortGrid" class="cohort-grid"></div><p class="section-footnote">La habilitación manual se aplica únicamente a viviendas de esa tipología y lista. Las casas adicionales no tienen lista comercial asignada todavía.</p></section>
+    <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2>Inventario de las 120 casas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th>Lista</th><th>Precio asignado</th><th>Estado</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
+    <section id="actividadView" class="view"><div class="section-header"><div><span class="eyebrow teal">TRAZABILIDAD COMERCIAL</span><h2>Registro de cambios</h2><p>Los cambios reales son registrados por la base de datos con fecha, usuario y operación. Disponible únicamente para el administrador.</p></div></div><div class="panel audit-panel" id="auditContent"><div class="empty-detail">Inicia sesión con un perfil administrador para consultar el historial.</div></div></section>
+    <footer class="main-footer"><span>ALLEGRANZA · Gestión comercial de viviendas</span><span>Inventario por listas y tipología · <span id="syncText">Datos base</span></span></footer>
+  </main>
+</div>
+
+<div class="modal-backdrop hidden" id="authModal"><div class="modal"><button class="modal-close" id="authClose" aria-label="Cerrar">×</button><div class="brand modal-brand"><div class="brand-mark">A<span>✧</span></div><div><strong>ALLEGRANZA</strong><small>ACCESO A INVENTARIO</small></div></div><h2 id="authTitle">Accede a tu inventario</h2><p>Inicia sesión para consultar los datos reales. La creación de cuentas no otorga permisos de edición automáticamente.</p><form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label>Contraseña<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /></label><div id="authError" class="form-error hidden"></div><button class="btn btn-primary btn-full" type="submit" id="authSubmit">Iniciar sesión</button></form><button class="text-button" id="authSwitch">Crear cuenta de consulta</button></div></div>
+<div class="modal-backdrop hidden" id="actionModal"><div class="modal"><button class="modal-close" id="actionClose" aria-label="Cerrar">×</button><span class="eyebrow teal">OPERACIÓN COMERCIAL</span><h2 id="actionTitle">Confirmar acción</h2><p id="actionDescription"></p><label id="salePriceLabel" class="hidden">Valor de venta (COP)<input id="salePriceInput" type="number" min="1" step="1000" /></label><label>Observación (opcional)<textarea id="actionNote" rows="3" placeholder="Motivo o referencia de la operación"></textarea></label><div class="form-error hidden" id="actionError"></div><button class="btn btn-primary btn-full" id="actionConfirm">Confirmar cambio</button></div></div>
+<div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
+<script src="./app.js" defer></script>
+</body>
+</html>
