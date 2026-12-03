@@ -432,7 +432,18 @@ async function saveInvitedPassword(e){
 }
 
 let pendingRefresh=null;
-function initRealtime(){if(!state.remote||!state.session)return;if(state.socket){try{state.socket.close()}catch{}}const url=API.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PUBLIC_KEY)+'&vsn=1.0.0';let socket;try{socket=new WebSocket(url)}catch{state.real=false;setSessionUI();return}state.socket=socket;const ref=String(++state.channelId);const topic='realtime:public:allegranza_houses';let heartbeat;
+function initRealtime(){
+ if(!state.remote||!state.session)return;
+ if(state.socket){try{state.socket.close()}catch{}state.socket=null;}
+ // The seller reads a masked RPC rather than base tables. Polling keeps that mask intact;
+ // an unrestricted base-table realtime subscription would bypass the UI's field selection.
+ if(!admin()){
+   state.real=false;setSessionUI();
+   if(!state.syncTimer)state.syncTimer=setInterval(async()=>{
+     if(state.remote&&state.session)try{await loadRemote()}catch(e){console.warn('Sincronización:',e.message)}
+   },15000);
+   return;
+ }const url=API.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PUBLIC_KEY)+'&vsn=1.0.0';let socket;try{socket=new WebSocket(url)}catch{state.real=false;setSessionUI();return}state.socket=socket;const ref=String(++state.channelId);const topic='realtime:public:allegranza_houses';let heartbeat;
  socket.onopen=()=>{socket.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false},postgres_changes:[{event:'*',schema:'public',table:'allegranza_houses'}]},access_token:state.session.access_token},ref,join_ref:ref}));heartbeat=setInterval(()=>{if(socket.readyState===1)socket.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++state.channelId)}))},25000)};
  socket.onmessage=(event)=>{try{const msg=JSON.parse(event.data);if(msg.event==='phx_reply'&&msg.topic===topic&&msg.payload?.status==='ok'){state.real=true;setSessionUI()}if(msg.event==='postgres_changes'){clearTimeout(pendingRefresh);pendingRefresh=setTimeout(()=>loadRemote().catch(e=>notify(e.message,true)),500)}}catch{}};
  socket.onerror=()=>{state.real=false;setSessionUI()};socket.onclose=()=>{clearInterval(heartbeat);state.real=false;setSessionUI()};
