@@ -13,3 +13,4 @@ jobs:
           node-version: '22'
       - name: Validate JavaScript and the inventory
         run: node scripts/check-ui.cjs
+          node scripts/check-isometric.cjs
