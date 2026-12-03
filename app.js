@@ -84,7 +84,67 @@ function setView(view){
 }
 function setZoom(z){state.zoom=Math.max(1,Math.min(2.2,Math.round(z*10)/10));ui('mapInner').style.width=state.zoom*100+'%';ui('zoomLabel').textContent=Math.round(state.zoom*100)+' %';}
 function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||h.block===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
-function refreshMap(){const svg=ui('planOverlay');while(svg.firstChild)svg.firstChild.remove();const ns='http://www.w3.org/2000/svg';for(const h of state.lots){const g=document.createElementNS(ns,'g');g.setAttribute('class','house-pin '+(!passes(h)?'ignored':'')+(h.id===state.selected?' picked':''));g.setAttribute('transform',`translate(${h.x} ${h.y})`);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',`Casa ${h.id}, ${statusText(h)}`);const circle=document.createElementNS(ns,'circle');circle.setAttribute('r',h.id===state.selected?13:11.5);circle.setAttribute('fill', {disponible:'#12b68b',reservada:'#e7af37',vendida:'#e8535b',bloqueada:'#805e70',no_habilitada:'#8a9bab'}[derivedStatus(h)]);const t=document.createElementNS(ns,'text');t.textContent=h.id.substring(1);g.append(circle,t);const hint=document.createElementNS(ns,'title');hint.textContent=publicViewer()?`${h.id} · ${statusText(h)}`:`${h.id} · ${h.area_m2} m² · ${houseListLabel(h)} · ${statusText(h)}`;g.append(hint);g.onclick=()=>choose(h.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h.id)}};svg.append(g)}}
+function publicBlockHull(points){
+ const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
+ const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+ const lower=[],upper=[];
+ for(const p of sorted){while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],p)<=0)lower.pop();lower.push(p)}
+ for(const p of sorted.slice().reverse()){while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],p)<=0)upper.pop();upper.push(p)}
+ lower.pop();upper.pop();
+ return lower.concat(upper);
+}
+function renderPublicBlockBoundaries(svg,ns){
+ for(const name of 'ABCDEFGHI'){
+  const pts=state.lots.filter(h=>h.id.startsWith(name)&&Number.isFinite(h.x)&&Number.isFinite(h.y)).map(h=>({x:h.x,y:h.y}));
+  if(pts.length<3)continue;
+  const hull=publicBlockHull(pts);
+  if(!hull.length)continue;
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+  const polygon=document.createElementNS(ns,'polygon');
+  polygon.setAttribute('class','public-block-outline');
+  polygon.setAttribute('points',hull.map(p=>{
+    const d=Math.max(10,Math.hypot(p.x-cx,p.y-cy));
+    return (p.x+(p.x-cx)*18/d).toFixed(1)+','+(p.y+(p.y-cy)*18/d).toFixed(1);
+  }).join(' '));
+  polygon.setAttribute('aria-hidden','true');
+  svg.appendChild(polygon);
+  const label=document.createElementNS(ns,'text');
+  label.setAttribute('class','public-block-label');
+  label.setAttribute('x',cx);label.setAttribute('y',cy);
+  label.setAttribute('aria-hidden','true');
+  label.textContent=name;
+  svg.appendChild(label);
+ }
+}
+function refreshMap(){
+ const svg=ui('planOverlay');
+ while(svg.firstChild)svg.firstChild.remove();
+ const ns='http://www.w3.org/2000/svg';
+ if(publicViewer())renderPublicBlockBoundaries(svg,ns);
+ for(const h of state.lots){
+  const g=document.createElementNS(ns,'g');
+  g.setAttribute('class','house-pin '+(!passes(h)?'ignored':'')+(h.id===state.selected?' picked':''));
+  g.setAttribute('transform',`translate(${h.x} ${h.y})`);
+  g.setAttribute('tabindex','0');
+  g.setAttribute('role','button');
+  g.setAttribute('aria-label',`Casa ${h.id}, ${statusText(h)}`);
+  const circle=document.createElementNS(ns,'circle');
+  circle.setAttribute('r',h.id===state.selected?13:11.5);
+  circle.setAttribute('fill',{
+    disponible:'#12b68b',reservada:'#e7af37',vendida:'#e8535b',
+    bloqueada:'#805e70',no_habilitada:'#8a9bab'
+  }[derivedStatus(h)]);
+  const t=document.createElementNS(ns,'text');
+  t.textContent=h.id.substring(1);
+  g.append(circle,t);
+  const hint=document.createElementNS(ns,'title');
+  hint.textContent=publicViewer()?`${h.id} · ${statusText(h)}`:`${h.id} · ${h.area_m2} m² · ${houseListLabel(h)} · ${statusText(h)}`;
+  g.append(hint);
+  g.onclick=()=>choose(h.id);
+  g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h.id)}};
+  svg.append(g);
+ }
+}
 function choose(id){state.selected=id;setView('plano');refreshMap();renderDetail();}
 function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
