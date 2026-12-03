@@ -20,7 +20,9 @@
       <button class="nav-item active" data-view="plano"><span class="nav-icon">▦</span> Plano interactivo</button>
       <button class="nav-item" data-view="listas"><span class="nav-icon">▤</span> Listas comerciales</button>
       <button class="nav-item" data-view="catalogo"><span class="nav-icon">⌂</span> Inventario de viviendas</button>
-      <button class="nav-item" data-view="actividad"><span class="nav-icon">◷</span> Historial de cambios</button>
+      <button class="nav-item hidden" data-view="mis"><span class="nav-icon">★</span> Mis viviendas</button>
+      <button class="nav-item hidden" data-view="usuarios"><span class="nav-icon">♙</span> Vendedores y usuarios</button>
+      <button class="nav-item hidden" data-view="actividad"><span class="nav-icon">◷</span> Historial de cambios</button>
     </nav>
     <div class="side-bottom">
       <div class="secure-tag"><span class="secure-dot"></span><span id="connectionLabel">Vista de demostración</span></div>
@@ -59,14 +61,48 @@
 
     <section id="listasView" class="view"><div class="section-header"><div><span class="eyebrow teal">REGLA COMERCIAL POR TIPOLOGÍA</span><h2>Avance independiente de cada tipo de casa</h2><p>Cada tipología abre su siguiente lista solamente al agotar el grupo anterior. Administración puede habilitar grupos de forma anticipada.</p></div></div><div id="cohortGrid" class="cohort-grid"></div><p class="section-footnote">La habilitación manual se aplica únicamente a viviendas de esa tipología y lista. Las casas adicionales no tienen lista comercial asignada todavía.</p></section>
     <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2>Inventario de las 120 casas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th>Lista</th><th>Precio asignado</th><th>Estado</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
+    <section id="misView" class="view">
+      <div class="section-header"><div><span class="eyebrow teal">MI CARTERA COMERCIAL</span><h2>Mis viviendas</h2>
+      <p>Reservas y ventas bajo tu responsabilidad. Selecciona una vivienda para ver su ficha y ubicación.</p></div></div>
+      <div class="my-metrics"><div class="panel own-kpi"><small>MIS RESERVAS</small><strong id="myReserved">0</strong></div>
+      <div class="panel own-kpi"><small>MIS VENTAS</small><strong id="mySold">0</strong></div></div>
+      <div class="panel table-panel"><div class="table-toolbar"><label>Mostrar
+      <select id="myStatus"><option value="">Reservadas y vendidas</option><option value="reservada">Solo reservadas</option><option value="vendida">Solo vendidas</option></select></label></div>
+      <div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Manzana</th><th>Área</th><th>Lista</th><th>Precio</th><th>Estado</th><th>Último cambio</th></tr></thead><tbody id="myHousesBody"></tbody></table></div></div>
+    </section>
+
+    <section id="usuariosView" class="view">
+      <div class="section-header"><div><span class="eyebrow teal">SOLO ADMINISTRACIÓN</span><h2>Vendedores y usuarios</h2>
+      <p>Invita nuevos asesores, activa cuentas existentes y administra permisos. Los cambios quedan registrados.</p></div></div>
+      <div class="panel user-invite-panel">
+        <h3>Invitar un vendedor</h3>
+        <form id="inviteForm" class="user-invite-form">
+          <label>Nombre completo<input id="inviteName" type="text" minlength="2" maxlength="100" placeholder="Nombre del asesor" required/></label>
+          <label>Correo electrónico<input id="inviteEmail" type="email" maxlength="254" placeholder="vendedor@empresa.com" required/></label>
+          <button type="submit" class="btn btn-primary" id="inviteSubmit">Enviar invitación</button>
+        </form>
+        <p class="section-footnote">El vendedor recibirá un enlace para establecer su contraseña. También puedes habilitar usuarios que se hayan registrado por su cuenta.</p>
+        <div id="inviteMessage" class="form-error hidden" role="status"></div>
+      </div>
+      <div class="panel user-list-panel"><div class="panel-heading"><h3>Cuentas registradas</h3><button id="reloadUsers" class="control-btn">Actualizar</button></div>
+      <div id="usersList" class="users-list"><p class="empty-detail">No se han cargado usuarios.</p></div></div>
+    </section>
+
     <section id="actividadView" class="view"><div class="section-header"><div><span class="eyebrow teal">TRAZABILIDAD COMERCIAL</span><h2>Registro de cambios</h2><p>Los cambios reales son registrados por la base de datos con fecha, usuario y operación. Disponible únicamente para el administrador.</p></div></div><div class="panel audit-panel" id="auditContent"><div class="empty-detail">Inicia sesión con un perfil administrador para consultar el historial.</div></div></section>
     <footer class="main-footer"><span>ALLEGRANZA · Gestión comercial de viviendas</span><span>Inventario por listas y tipología · <span id="syncText">Datos base</span></span></footer>
   </main>
 </div>
 
-<div class="modal-backdrop hidden" id="authModal"><div class="modal"><button class="modal-close" id="authClose" aria-label="Cerrar">×</button><div class="brand modal-brand"><div class="brand-mark">A<span>✧</span></div><div><strong>ALLEGRANZA</strong><small>ACCESO A INVENTARIO</small></div></div><h2 id="authTitle">Accede a tu inventario</h2><p>Inicia sesión para consultar los datos reales. La creación de cuentas no otorga permisos de edición automáticamente.</p><form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label>Contraseña<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /></label><div id="authError" class="form-error hidden"></div><button class="btn btn-primary btn-full" type="submit" id="authSubmit">Iniciar sesión</button></form><button class="text-button" id="authSwitch">Crear cuenta de consulta</button></div></div>
+<div class="modal-backdrop hidden" id="authModal"><div class="modal"><button class="modal-close" id="authClose" aria-label="Cerrar">×</button><div class="brand modal-brand"><div class="brand-mark">A<span>✧</span></div><div><strong>ALLEGRANZA</strong><small>ACCESO A INVENTARIO</small></div></div><h2 id="authTitle">Accede a tu inventario</h2><p>Inicia sesión para consultar los datos reales. La creación de cuentas no otorga permisos de edición automáticamente.</p><form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label id="authNameLabel" class="hidden">Nombre completo<input id="authName" type="text" maxlength="100" placeholder="Tu nombre"/></label><label>Contraseña<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /></label><div id="authError" class="form-error hidden"></div><button class="btn btn-primary btn-full" type="submit" id="authSubmit">Iniciar sesión</button></form><button class="text-button" id="authSwitch">Crear cuenta de consulta</button></div></div>
 <div class="modal-backdrop hidden" id="actionModal"><div class="modal"><button class="modal-close" id="actionClose" aria-label="Cerrar">×</button><span class="eyebrow teal">OPERACIÓN COMERCIAL</span><h2 id="actionTitle">Confirmar acción</h2><p id="actionDescription"></p><label id="salePriceLabel" class="hidden">Valor de venta (COP)<input id="salePriceInput" type="number" min="1" step="1000" /></label><label>Observación (opcional)<textarea id="actionNote" rows="3" placeholder="Motivo o referencia de la operación"></textarea></label><div class="form-error hidden" id="actionError"></div><button class="btn btn-primary btn-full" id="actionConfirm">Confirmar cambio</button></div></div>
-<div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
+<div class="modal-backdrop hidden" id="passwordModal">
+    <div class="modal"><span class="eyebrow teal">INVITACIÓN A ALLEGRANZA</span>
+      <h2>Establecer contraseña</h2><p>Para finalizar tu invitación como asesor, configura una contraseña de al menos 8 caracteres.</p>
+      <form id="passwordForm"><label>Nueva contraseña<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required/></label>
+      <div id="passwordError" class="form-error hidden"></div><button id="passwordSubmit" type="submit" class="btn btn-primary btn-full">Guardar contraseña</button></form>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
 <script src="./app.js" defer></script>
 </body>
 </html>
