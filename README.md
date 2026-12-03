@@ -65,3 +65,19 @@ El administrador tiene la sección **Gestión de reservas**, con filtros por viv
 El origen de datos es `public.allegranza_reservations`. Las operaciones autorizadas se ejecutan con las funciones `allegranza_create_reservation`, `allegranza_release_reservation`, `allegranza_reassign_reservation` y `allegranza_sell_reservation`. No hay permisos directos de escritura para clientes. La política RLS permite a administración consultar todas las reservas y a cada asesor únicamente las suyas.
 
 La regla limita **reservas activas**, no la cantidad de reservas históricas. No se ha definido un vencimiento automático. Las pruebas de base de datos se realizaron dentro de una transacción revertida: tres reservas aceptadas, cuarta rechazada y una venta que cerró las otras dos.
+
+## Vista isométrica 2.5D
+
+El plano interactivo cuenta ahora con un **selector de visualización**:
+- **Vista isométrica (por defecto):** casas construidas con volúmenes SVG, fachadas, techos, sombras, etiquetas, estados y selección mediante ratón o teclado.
+- **Plano original:** imagen limpia obtenida del PDF de Allegranza con los marcadores interactivos tradicionales.
+
+**Las 120 casas conservan exactamente sus coordenadas en `assets/lots.json`**. La geometría y las alturas de los edificios isométricos son representaciones esquemáticas: no son planos arquitectónicos, renders aprobados ni una reproducción exacta de fachadas, calles o equipamientos. No se han creado calles o zonas comunes ficticias.
+
+El selector respeta filtros, zoom y fichas del proyecto. Los visitantes públicos solo ven ID y estado; el vendedor únicamente ve precios de viviendas habilitadas y el administrador conserva sus operaciones. La escena se redibuja cuando llegan nuevos estados desde Supabase, sin modificar datos.
+
+Archivos principales:
+- `assets/isometric.js`: motor SVG sin dependencias externas, con una casa volumétrica por cada entrada del inventario
+- `scripts/check-isometric.cjs`: comprueba 120 viviendas, identificación única, selección accesible y ausencia de precios filtrados en SVG
+
+GitHub Pages ejecuta ambas verificaciones antes de publicar.
