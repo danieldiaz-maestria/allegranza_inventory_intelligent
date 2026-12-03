@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check app.js
           node scripts/check-ui.cjs
+          node scripts/check-isometric.cjs
       - name: Preparar sitio estático
         run: |
           mkdir -p _site/assets
