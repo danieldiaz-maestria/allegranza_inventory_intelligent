@@ -350,7 +350,7 @@ function setSessionUI(){
  if(publicMode && state.view!=='plano')setView('plano');
  else if((state.view==='usuarios'||state.view==='actividad'||state.view==='listas')&&!admin())setView('plano');
 }
-function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta de consulta';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta de consulta':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
+function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
  ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
  ui('authName').required=mode==='signup';
 }
@@ -381,7 +381,7 @@ async function inviteAdvisor(e){
    if(!resp.ok)throw Error(payload.error||payload.message||'No fue posible enviar la invitación');
    ui('inviteForm').reset();
    notify('Invitación enviada al correo '+email);
-   message.textContent='Invitación enviada. El usuario aparecerá como asesor activo cuando termine de registrarse.';
+   message.textContent='Invitación enviada. Tras verificar el correo, pulsa «Activar como vendedor» en la cuenta correspondiente.';
    message.classList.remove('hidden');message.classList.add('success');
    await loadRemote();
  }catch(err){
