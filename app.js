@@ -55,6 +55,19 @@ function bind(){
  ui('inviteForm').onsubmit=inviteAdvisor;
  ui('reloadUsers').onclick=()=>loadRemote().catch(err=>notify(err.message,true));
  ui('passwordForm').onsubmit=saveInvitedPassword;
+ document.querySelectorAll('.password-toggle').forEach(button=>{
+  button.addEventListener('click',()=>{
+   const input=ui(button.dataset.target);
+   if(!input)return;
+   const visible=input.type==='password';
+   input.type=visible?'text':'password';
+   button.setAttribute('aria-pressed',String(visible));
+   button.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');
+   button.title=visible?'Ocultar contraseña':'Mostrar contraseña';
+   button.querySelector('.eye-open').classList.toggle('hidden',visible);
+   button.querySelector('.eye-closed').classList.toggle('hidden',!visible);
+  });
+ });
  ui('authButton').onclick=()=>openAuth('signin');ui('logoutButton').onclick=logout;ui('authClose').onclick=()=>ui('authModal').classList.add('hidden');ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
  ui('authModal').addEventListener('click',e=>{if(e.target===ui('authModal'))ui('authModal').classList.add('hidden')});ui('authForm').onsubmit=submitAuth;
  ui('actionClose').onclick=()=>ui('actionModal').classList.add('hidden');ui('actionModal').addEventListener('click',e=>{if(e.target===ui('actionModal'))ui('actionModal').classList.add('hidden')});ui('actionConfirm').onclick=performAction;
