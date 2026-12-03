@@ -54,12 +54,12 @@ Deno.serve(async(req: Request) => {
     const save=await fetch(base+'/rest/v1/allegranza_profiles?user_id=eq.'+
       encodeURIComponent(result.id),{
         method:'PATCH',headers:{...authHead,Prefer:'return=representation'},
-        body:JSON.stringify({role:'asesor',active:true,email,display_name:fullName})
+        body:JSON.stringify({role:'consulta',active:false,email,display_name:fullName})
       });
     const records=await save.json().catch(()=>[]);
     if(!save.ok || !Array.isArray(records) || records.length!==1)
       return reply(502,{error:'Se envió la invitación, pero no se pudo activar el perfil. Actívalo en Usuarios.'});
-    return reply(200,{ok:true,email,display_name:fullName,message:'Invitación enviada'});
+    return reply(200,{ok:true,email,display_name:fullName,message:'Invitación enviada. Tras verificar el correo, el administrador deberá activar al vendedor.'});
   } catch {
     return reply(500,{error:'No se pudo completar la invitación. Inténtalo desde el panel de usuarios.'});
   }
