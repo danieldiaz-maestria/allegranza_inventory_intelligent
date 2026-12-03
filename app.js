@@ -4,7 +4,7 @@ const API = 'https://kbnxwuznzjeaeocinfeb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_xtmBKV1up_3gR03tcyZiMw_a2LP-TWU';
 const stageColors={1:'#fee487',2:'#c4ee86',3:'#f0aa9c',4:'#a8a8f4'};
 const ui = id => document.getElementById(id);
-const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0};
+const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0};
 const valCOP = number => number == null ? 'Por definir' : '$'+Math.round(Number(number)).toLocaleString('es-CO')+' COP';
 const shortCOP = number => number == null ? 'Sin precio' : '$'+(Number(number)/1e6).toLocaleString('es-CO',{maximumFractionDigits:2})+' M';
 const totalHouses = arr => arr.length;
@@ -17,6 +17,11 @@ function selectedHouse(){return state.lots.find(x=>x.id===state.selected)}
 function stateRole(){return state.profile?.role ?? 'consulta'}
 function editable(){return Boolean(state.session&&state.profile?.active && ['admin','asesor'].includes(stateRole()))}
 function admin(){return Boolean(state.session&&state.profile?.active && stateRole()==='admin')}
+function advisor(){return Boolean(state.session&&state.profile?.active&&stateRole()==='asesor')}
+function myId(){return state.profile?.user_id||null}
+function agentLabel(id){if(!id)return 'Sin asesor asignado';const p=state.users.find(x=>x.user_id===id);if(p)return p.display_name||p.email||'Asesor sin nombre';if(id===myId())return state.profile?.display_name||'Yo';return 'Otro usuario'}
+function showDate(d){return d?new Date(d).toLocaleString('es-CO'):'—'}
+function mayManage(h){return admin()||(advisor()&&(h.status!=='reservada'||h.agent_id===myId()))}
 function fixLot(h){return {...h,list_no:h.list_no==null?null:Number(h.list_no),area_m2:Number(h.area_m2),stage:Number(h.stage),enabled:Boolean(h.enabled),source_marked:Boolean(h.source_marked),plan_marked:Boolean(h.plan_marked),additional:Boolean(h.additional)}}
 async function init(){
  try{const resp=await fetch('./assets/lots.json');if(!resp.ok)throw Error('No fue posible abrir el plano');state.lots=(await resp.json()).map(fixLot);state.prices=[];}
@@ -34,12 +39,37 @@ function bind(){
  ui('resetFilters').addEventListener('click',()=>{['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).value='');refreshMap()});
  ui('zoomReset').onclick=()=>setZoom(1);ui('zoomIn').onclick=()=>setZoom(state.zoom+.2);ui('zoomOut').onclick=()=>setZoom(state.zoom-.2);
  ui('tableSearch').oninput=renderCatalog;ui('tableStatus').onchange=renderCatalog;
+ ui('myStatus').onchange=renderMine;
+ ui('inviteForm').onsubmit=inviteAdvisor;
+ ui('reloadUsers').onclick=()=>loadRemote().catch(err=>notify(err.message,true));
+ ui('passwordForm').onsubmit=saveInvitedPassword;
  ui('authButton').onclick=()=>openAuth('signin');ui('logoutButton').onclick=logout;ui('authClose').onclick=()=>ui('authModal').classList.add('hidden');ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
  ui('authModal').addEventListener('click',e=>{if(e.target===ui('authModal'))ui('authModal').classList.add('hidden')});ui('authForm').onsubmit=submitAuth;
  ui('actionClose').onclick=()=>ui('actionModal').classList.add('hidden');ui('actionModal').addEventListener('click',e=>{if(e.target===ui('actionModal'))ui('actionModal').classList.add('hidden')});ui('actionConfirm').onclick=performAction;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){ui('authModal').classList.add('hidden');ui('actionModal').classList.add('hidden')}});
 }
-function setView(view){state.view=view;document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.view===view));document.querySelectorAll('.view').forEach(e=>e.classList.toggle('visible',e.id===view+'View'));const meta={plano:['Inventario comercial','Control visual de la disponibilidad, las listas y las etapas del proyecto.'],listas:['Listas comerciales','Habilitación secuencial por tipología y seguimiento de las ventas.'],catalogo:['Catálogo de viviendas','Consulta los 120 lotes por etapa, área, lista y estado comercial.'],actividad:['Auditoría comercial','Registro de cambios en las ventas, reservas y habilitaciones.']};ui('viewTitle').textContent=meta[view][0];ui('viewSubtitle').textContent=meta[view][1];if(view==='listas')renderCohorts();if(view==='catalogo')renderCatalog();if(view==='actividad')renderAudit();}
+function setView(view){
+ if(view==='usuarios'&&!admin())return notify('Solo administración puede gestionar usuarios',true);
+ if(view==='actividad'&&!admin())return notify('Solo administración puede ver el historial',true);
+ if(view==='mis'&&!advisor()&&!admin())return notify('Inicia sesión como asesor',true);
+ state.view=view;
+ document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.view===view));
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('visible',e.id===view+'View'));
+ const meta={
+  plano:['Inventario comercial','Control visual de la disponibilidad, las listas y las etapas del proyecto.'],
+  listas:['Listas comerciales','Habilitación secuencial por tipología y seguimiento de las ventas.'],
+  catalogo:['Catálogo de viviendas','Consulta los 120 lotes por etapa, área, lista y estado comercial.'],
+  mis:['Mis viviendas','Mis reservas y ventas, actualizadas con la actividad comercial.'],
+  usuarios:['Vendedores y usuarios','Invitaciones, permisos y responsables de cada casa.'],
+  actividad:['Auditoría comercial','Registro de cambios en las ventas, reservas y habilitaciones.']
+ };
+ ui('viewTitle').textContent=meta[view][0];ui('viewSubtitle').textContent=meta[view][1];
+ if(view==='listas')renderCohorts();
+ if(view==='catalogo')renderCatalog();
+ if(view==='mis')renderMine();
+ if(view==='usuarios')renderUsers();
+ if(view==='actividad')renderAudit();
+}
 function setZoom(z){state.zoom=Math.max(1,Math.min(2.2,Math.round(z*10)/10));ui('mapInner').style.width=state.zoom*100+'%';ui('zoomLabel').textContent=Math.round(state.zoom*100)+' %';}
 function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||h.block===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function refreshMap(){const svg=ui('planOverlay');while(svg.firstChild)svg.firstChild.remove();const ns='http://www.w3.org/2000/svg';for(const h of state.lots){const g=document.createElementNS(ns,'g');g.setAttribute('class','house-pin '+(!passes(h)?'ignored':'')+(h.id===state.selected?' picked':''));g.setAttribute('transform',`translate(${h.x} ${h.y})`);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',`Casa ${h.id}, ${statusText(h)}`);const circle=document.createElementNS(ns,'circle');circle.setAttribute('r',h.id===state.selected?13:11.5);circle.setAttribute('fill', {disponible:'#12b68b',reservada:'#e7af37',vendida:'#e8535b',bloqueada:'#805e70',no_habilitada:'#8a9bab'}[derivedStatus(h)]);const t=document.createElementNS(ns,'text');t.textContent=h.id.substring(1);g.append(circle,t);const hint=document.createElementNS(ns,'title');hint.textContent=`${h.id} · ${h.area_m2} m² · ${h.list_no==null?'Adicional':'Lista '+h.list_no} · ${statusText(h)}`;g.append(hint);g.onclick=()=>choose(h.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h.id)}};svg.append(g)}}
@@ -52,7 +82,19 @@ function renderDetail(){const el=ui('detailContent'),h=selectedHouse();ui('detai
  if(h.source_marked||h.plan_marked)html+='<p class="mini-caution">Esta vivienda estaba marcada con X en el plano original. Esa marca no se ha interpretado como venta confirmada.</p>';
  if(!state.session)html+='<p class="mini-caution">Inicia sesión para consultar y actualizar el inventario real.</p>';
  else if(!editable())html+='<p class="mini-caution">Tu cuenta está en modo consulta. La administración debe asignarte el perfil de asesor o administrador para modificar viviendas.</p>';
- if(editable()){
+ if(state.remote && (h.status==='reservada'||h.status==='vendida')){
+  html+='<div class="detail-section-title">Responsabilidad comercial</div>';
+  html+='<div class="agent-info"><div><small>Asesor responsable</small><strong>'+escaped(agentLabel(h.agent_id))+'</strong></div>';
+  if(admin())html+='<div><small>Última gestión del estado</small><strong>'+escaped(agentLabel(h.status_set_by))+'</strong><small>'+escaped(showDate(h.status_changed_at))+'</small></div>';
+  html+='</div>';
+  if(admin() && state.users.some(u=>u.role==='asesor'&&u.active)){
+    html+='<div class="agent-assign"><label for="agentAssignment">Asignar o cambiar asesor</label><select id="agentAssignment"><option value="">Seleccionar asesor</option>';
+    for(const p of state.users.filter(p=>p.role==='asesor'&&p.active))
+      html+='<option value="'+escaped(p.user_id)+'"'+(p.user_id===h.agent_id?' selected':'')+'>'+escaped(p.display_name||p.email||p.user_id)+'</option>';
+    html+='</select><button class="btn btn-outline" id="assignAgentButton" type="button">Guardar asesor</button></div>';
+  }
+ }
+ if(editable() && mayManage(h)){
   html+='<div class="detail-section-title">Acciones autorizadas</div><div class="detail-actions">';
   if(admin())html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
   if(h.enabled&&status!=='vendida'){
@@ -64,7 +106,11 @@ function renderDetail(){const el=ui('detailContent'),h=selectedHouse();ui('detai
   if(admin()&&status!=='bloqueada')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
   html+='</div>';
  }
- el.innerHTML=html;el.querySelectorAll('[data-act]').forEach(btn=>btn.addEventListener('click',()=>openAction(btn.dataset.house,btn.dataset.act)));
+ el.innerHTML=html;
+ el.querySelectorAll('[data-act]').forEach(btn=>btn.addEventListener('click',()=>openAction(btn.dataset.house,btn.dataset.act)));
+ const assign=ui('assignAgentButton');
+ if(assign)assign.onclick=()=>assignAdvisorToHouse(h.id,ui('agentAssignment').value);
+
 }
 function renderKPIs(){const all=state.lots;const nums={disponible:0,reservada:0,vendida:0};for(let h of all){let s=derivedStatus(h);if(nums[s]!=null)nums[s]++}ui('kpiTotal').textContent=all.length;ui('kpiAvailable').textContent=nums.disponible;ui('kpiReserved').textContent=nums.reservada;ui('kpiSold').textContent=nums.vendida;ui('kpiSoldFoot').textContent=nums.vendida?((nums.vendida/all.length)*100).toFixed(1).replace('.',',')+' % de las 120 viviendas':'Sin ventas confirmadas registradas';}
 function renderCohorts(){const grid=ui('cohortGrid');grid.replaceChildren();for(const area of [104,108,110,113]){
@@ -78,9 +124,57 @@ function renderCohorts(){const grid=ui('cohortGrid');grid.replaceChildren();for(
  }
  grid.append(section);
 }}
-function renderCatalog(){const body=ui('inventoryBody');body.replaceChildren();let search=ui('tableSearch').value.trim().toUpperCase(),status=ui('tableStatus').value;for(let h of state.lots.filter(h=>(!search||h.id.includes(search))&&(!status||derivedStatus(h)===status))){let row=document.createElement('tr');row.innerHTML=`<td>${escaped(h.id)}</td><td>Etapa ${h.stage}</td><td>${h.area_m2} m²</td><td>${h.list_no==null?'Adicional':h.list_no}</td><td>${shortCOP(getPrice(h.list_no,h.area_m2))}</td><td><span class="status-pill ${derivedStatus(h)}">${statusText(h)}</span></td>`;row.onclick=()=>choose(h.id);body.appendChild(row);}if(!body.children.length)body.innerHTML='<tr><td colspan="6">Sin viviendas que coincidan con el filtro.</td></tr>';}
+function renderCatalog(){
+ const body=ui('inventoryBody');body.replaceChildren();
+ let search=ui('tableSearch').value.trim().toUpperCase(),status=ui('tableStatus').value;
+ const th=ui('agentColumnHead');th.classList.toggle('hidden',!admin());
+ for(let h of state.lots.filter(h=>(!search||h.id.includes(search))&&(!status||derivedStatus(h)===status))){
+  let row=document.createElement('tr');
+  row.innerHTML=`<td>${escaped(h.id)}</td><td>Etapa ${h.stage}</td><td>${h.area_m2} m²</td><td>${h.list_no==null?'Adicional':h.list_no}</td><td>${shortCOP(getPrice(h.list_no,h.area_m2))}</td><td><span class="status-pill ${derivedStatus(h)}">${statusText(h)}</span></td>${admin()?'<td>'+escaped(agentLabel(h.agent_id))+'</td>':''}`;
+  row.onclick=()=>choose(h.id);body.appendChild(row);
+ }
+ if(!body.children.length)body.innerHTML='<tr><td colspan="'+(admin()?7:6)+'">Sin viviendas que coincidan con el filtro.</td></tr>';
+}
+function renderMine(){
+ const root=ui('myHousesBody');root.replaceChildren();
+ const list=state.lots.filter(h=>(h.status==='reservada'||h.status==='vendida')&&h.agent_id===myId());
+ ui('myReserved').textContent=list.filter(h=>h.status==='reservada').length;
+ ui('mySold').textContent=list.filter(h=>h.status==='vendida').length;
+ const filtered=list.filter(h=>!ui('myStatus').value||h.status===ui('myStatus').value).sort((a,b)=>new Date(b.status_changed_at||0)-new Date(a.status_changed_at||0));
+ for(const h of filtered){
+  const row=document.createElement('tr');
+  const price=h.status==='vendida'&&h.agreed_price_cop?Number(h.agreed_price_cop):getPrice(h.list_no,h.area_m2);
+  row.innerHTML=`<td><strong>${escaped(h.id)}</strong></td><td>Manzana ${escaped(h.block)}</td><td>${h.area_m2} m²</td><td>${h.list_no??'Adicional'}</td><td>${shortCOP(price)}</td><td><span class="status-pill ${h.status}">${statusText(h)}</span></td><td>${escaped(showDate(h.status_changed_at))}</td>`;
+  row.onclick=()=>choose(h.id);root.appendChild(row);
+ }
+ if(!root.children.length)root.innerHTML='<tr><td colspan="7">Aún no tienes viviendas asignadas con ese estado.</td></tr>';
+}
+function renderUsers(){
+ const root=ui('usersList');root.replaceChildren();
+ if(!admin()){root.textContent='Acceso exclusivo de administración.';return}
+ if(!state.users.length){root.textContent='No hay cuentas registradas.';return}
+ for(const p of state.users){
+  const item=document.createElement('div');item.className='user-item';
+  const owned=state.lots.filter(h=>h.agent_id===p.user_id);
+  const nReserv=owned.filter(h=>h.status==='reservada').length;
+  const nVend=owned.filter(h=>h.status==='vendida').length;
+  const self=p.user_id===myId();
+  item.innerHTML=`<div class="user-identity"><strong>${escaped(p.display_name||p.email||'Usuario')}</strong>
+    <small>${escaped(p.email||'')} · ${nReserv} reservas · ${nVend} ventas</small></div>
+    <div class="user-controls"><select class="user-role" aria-label="Rol de ${escaped(p.display_name||p.email)}">
+      <option value="asesor" ${p.role==='asesor'?'selected':''}>Asesor</option>
+      <option value="consulta" ${p.role==='consulta'?'selected':''}>Consulta</option>
+      <option value="admin" ${p.role==='admin'?'selected':''}>Administrador</option></select>
+    <label class="user-active"><input type="checkbox" class="user-enabled" ${p.active?'checked':''}/> Activo</label>
+    <button type="button" class="btn btn-outline user-save">Guardar</button></div>`;
+  if(self){item.querySelector('.user-role').disabled=true;item.querySelector('.user-enabled').disabled=true;item.querySelector('.user-save').disabled=true;item.title='La cuenta administradora propia no puede desactivarse';}
+  item.querySelector('.user-save').onclick=()=>saveUserRole(p.user_id,item);
+  root.append(item);
+ }
+}
+
 function renderAudit(){const root=ui('auditContent');root.replaceChildren();if(!admin()){root.innerHTML='<div class="empty-detail">Solo los perfiles administradores pueden consultar el historial de operaciones.</div>';return}if(!state.audit.length){root.innerHTML='<div class="empty-detail">No hay movimientos registrados todavía.</div>';return}for(const e of state.audit){const div=document.createElement('div');div.className='audit-event';const b=document.createElement('div');b.className='audit-bullet';const c=document.createElement('div');const strong=document.createElement('strong');strong.textContent=`${e.house_id||'Lista comercial'} · ${e.event}`;const p=document.createElement('p');p.textContent=`${new Date(e.created_at).toLocaleString('es-CO')} · ${e.old_status??'—'} → ${e.new_status??'—'} · ${e.note??''}`;c.append(strong,p);div.append(b,c);root.append(div)}}
-function refresh(){renderKPIs();refreshMap();renderDetail();if(state.view==='listas')renderCohorts();if(state.view==='catalogo')renderCatalog();if(state.view==='actividad')renderAudit();}
+function refresh(){renderKPIs();refreshMap();renderDetail();if(state.view==='listas')renderCohorts();if(state.view==='catalogo')renderCatalog();if(state.view==='mis')renderMine();if(state.view==='usuarios')renderUsers();if(state.view==='actividad')renderAudit();}
 
 const keyName='allegranza_public_session_v1';
 function storeSession(s){state.session=s;if(s)localStorage.setItem(keyName,JSON.stringify(s));else localStorage.removeItem(keyName)}
