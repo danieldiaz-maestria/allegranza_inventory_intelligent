@@ -48,3 +48,20 @@ La protección se aplica desde Supabase; la vista pública utiliza `allegranza_p
 - Las X antiguas del plano no se toman como ventas confirmadas.
 - Las asignaciones iniciales y las ventas reales deben verificarse antes de operar comercialmente.
 - GitHub Pages ofrece alojamiento estático: la seguridad y persistencia de datos dependen de Supabase, no de funciones de servidor alojadas en Pages.
+
+## Módulo Gestión de reservas
+
+El administrador tiene la sección **Gestión de reservas**, con filtros por vivienda, vendedor y estado, y contadores de reservas activas, casas reservadas y casas con cupo completo.
+
+- **Máximo tres reservas activas simultáneas por vivienda**; cada vendedor puede mantener una sola reserva activa sobre esa vivienda.
+- **Reservar:** el vendedor usa la ficha de la vivienda; el administrador puede registrar una reserva seleccionando el vendedor responsable.
+- **Liberar:** el vendedor libera exclusivamente su propia reserva; administración libera cualquiera. La vivienda sigue reservada mientras exista otra reserva activa.
+- **Reasignar:** solo administración puede cambiar el responsable de una reserva individual.
+- **Vender:** se selecciona cuál reserva ganó. El sistema registra la venta a favor de ese vendedor, cierra automáticamente las otras reservas activas y conserva todos los movimientos para auditoría.
+- **Cuarta reserva:** la base de datos la rechaza de forma transaccional, aunque se envíen solicitudes simultáneas. La interfaz también muestra el contador `N / 3`.
+- **Mis viviendas:** cada asesor ve sus reservas activas y sus casas vendidas, aun cuando otros asesores tengan reservas simultáneas de la misma casa.
+- **Público:** ve el estado «Reservada» pero no accede a los nombres de los vendedores, fechas internas ni precios.
+
+El origen de datos es `public.allegranza_reservations`. Las operaciones autorizadas se ejecutan con las funciones `allegranza_create_reservation`, `allegranza_release_reservation`, `allegranza_reassign_reservation` y `allegranza_sell_reservation`. No hay permisos directos de escritura para clientes. La política RLS permite a administración consultar todas las reservas y a cada asesor únicamente las suyas.
+
+La regla limita **reservas activas**, no la cantidad de reservas históricas. No se ha definido un vencimiento automático. Las pruebas de base de datos se realizaron dentro de una transacción revertida: tres reservas aceptadas, cuarta rechazada y una venta que cerró las otras dos.
