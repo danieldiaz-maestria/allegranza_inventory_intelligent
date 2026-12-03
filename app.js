@@ -4,7 +4,7 @@ const API = 'https://kbnxwuznzjeaeocinfeb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_xtmBKV1up_3gR03tcyZiMw_a2LP-TWU';
 const stageColors={1:'#fee487',2:'#c4ee86',3:'#f0aa9c',4:'#a8a8f4'};
 const ui = id => document.getElementById(id);
-const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
+const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,mapMode:'iso',real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
 const valCOP = number => number == null ? 'Por definir' : '$'+Math.round(Number(number)).toLocaleString('es-CO')+' COP';
 const shortCOP = number => number == null ? 'Sin precio' : '$'+(Number(number)/1e6).toLocaleString('es-CO',{maximumFractionDigits:2})+' M';
 const totalHouses = arr => arr.length;
@@ -45,7 +45,7 @@ function fixLot(h){return {...h,list_no:h.list_no==null?null:Number(h.list_no),a
 async function init(){
  try{const resp=await fetch('./assets/lots.json');if(!resp.ok)throw Error('No fue posible abrir el plano');state.lots=(await resp.json()).map(fixLot);state.prices=[];}
  catch(error){notify(error.message,true);return}
- populateFilters();bind();refresh();
+ populateFilters();bind();setMapMode(state.mapMode);refresh();
  try{await loadPublic()}catch(e){notify('No fue posible consultar los estados públicos: '+e.message,true)}
  await recoverSession();
  state.publicTimer=setInterval(()=>{if(publicViewer())loadPublic().catch(()=>{})},30000);
@@ -61,6 +61,8 @@ function bind(){
  ['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).addEventListener(id==='filterSearch'?'input':'change',refreshMap));
  ui('resetFilters').addEventListener('click',()=>{['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).value='');refreshMap()});
  ui('zoomReset').onclick=()=>setZoom(1);ui('zoomIn').onclick=()=>setZoom(state.zoom+.2);ui('zoomOut').onclick=()=>setZoom(state.zoom-.2);
+ ui('modeIso').onclick=()=>setMapMode('iso');
+ ui('modePlan').onclick=()=>setMapMode('2d');
  ui('tableSearch').oninput=renderCatalog;ui('tableStatus').onchange=renderCatalog;
  ui('myStatus').onchange=renderMine;
  ui('inviteForm').onsubmit=inviteAdvisor;
@@ -112,7 +114,47 @@ function setView(view){
  if(view==='reservas')renderReservations();
  if(view==='actividad')renderAudit();
 }
-function setZoom(z){state.zoom=Math.max(1,Math.min(2.2,Math.round(z*10)/10));ui('mapInner').style.width=state.zoom*100+'%';ui('zoomLabel').textContent=Math.round(state.zoom*100)+' %';}
+function setZoom(z){
+ state.zoom=Math.max(1,Math.min(2.2,Math.round(z*10)/10));
+ ui('mapInner').style.width=state.zoom*100+'%';
+ ui('zoomLabel').textContent=Math.round(state.zoom*100)+' %';
+}
+function hideMapTooltip(){
+ ui('mapTooltip').classList.add('hidden');
+}
+function showMapTooltip(h,event){
+ if(state.mapMode!=='iso')return;
+ const box=ui('mapTooltip');
+ const price=housePrice(h);
+ const showPrice=!publicViewer()&&h.enabled&&price!=null;
+ box.innerHTML='<strong>Casa '+escaped(h.id)+'</strong>'+
+  '<span class="tooltip-state '+derivedStatus(h)+'">'+escaped(statusText(h))+'</span>'+
+  (showPrice?'<small>'+escaped(shortCOP(price))+'</small>':'');
+ const wrap=ui('mapWrap').getBoundingClientRect();
+ const x=Math.max(12,Math.min(event.clientX-wrap.left+16,wrap.width-200));
+ const y=Math.max(10,Math.min(event.clientY-wrap.top-58,wrap.height-88));
+ box.style.left=x+'px';
+ box.style.top=y+'px';
+ box.classList.remove('hidden');
+}
+function setMapMode(mode){
+ const chosen=mode==='iso'&&window.AllegranzaIsometric?'iso':'2d';
+ state.mapMode=chosen;
+ const isIso=chosen==='iso';
+ ui('mapInner').classList.toggle('isometric-mode',isIso);
+ ui('modeIso').classList.toggle('is-active',isIso);
+ ui('modePlan').classList.toggle('is-active',!isIso);
+ ui('modeIso').setAttribute('aria-pressed',String(isIso));
+ ui('modePlan').setAttribute('aria-pressed',String(!isIso));
+ ui('mapHeading').textContent=isIso?'Allegranza en perspectiva':'Plano urbanístico original';
+ ui('mapModeLabel').textContent=isIso?
+  'Modelo isométrico esquemático · la geometría de las viviendas y calles no es un levantamiento arquitectónico.':
+  'Plano original de Allegranza · posiciones verificadas de las 120 viviendas.';
+ ui('mapSceneNote').classList.toggle('hidden',!isIso);
+ ui('planOverlay').setAttribute('aria-label',isIso?'Vista isométrica interactiva de las 120 viviendas':'Plano 2D interactivo de las 120 viviendas');
+ hideMapTooltip();
+ refreshMap();
+}
 function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||h.block===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function publicBlockHull(points){
  const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
@@ -148,9 +190,22 @@ function renderPublicBlockBoundaries(svg,ns){
 }
 function refreshMap(){
  const svg=ui('planOverlay');
- while(svg.firstChild)svg.firstChild.remove();
+ svg.replaceChildren();
  const ns='http://www.w3.org/2000/svg';
- // Public and commercial views use the same cleaned PDF-derived background.
+ if(state.mapMode==='iso'&&window.AllegranzaIsometric){
+  window.AllegranzaIsometric.render(svg,{
+   lots:state.lots,
+   selected:state.selected,
+   matches:passes,
+   status:derivedStatus,
+   statusText,
+   onSelect:choose,
+   onHover:showMapTooltip,
+   onLeave:hideMapTooltip
+  });
+  return;
+ }
+ svg.setAttribute('viewBox','0 0 1350 1000');
  for(const h of state.lots){
   const g=document.createElementNS(ns,'g');
   g.setAttribute('class','house-pin '+(!passes(h)?'ignored':'')+(h.id===state.selected?' picked':''));
@@ -175,7 +230,7 @@ function refreshMap(){
   svg.append(g);
  }
 }
-function choose(id){state.selected=id;setView('plano');refreshMap();renderDetail();}
+function choose(id){state.selected=id;hideMapTooltip();setView('plano');refreshMap();renderDetail();}
 function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
  ui('detailNumber').textContent=h?.id??'—';
