@@ -155,7 +155,7 @@ function setMapMode(mode){
  hideMapTooltip();
  refreshMap();
 }
-function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||h.block===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
+function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||(h.block||h.id?.charAt(0))===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function publicBlockHull(points){
  const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
  const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
