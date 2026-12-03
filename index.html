@@ -18,8 +18,8 @@
     <div class="side-label">GESTIÓN COMERCIAL</div>
     <nav class="nav" aria-label="Navegación principal">
       <button class="nav-item active" data-view="plano"><span class="nav-icon">▦</span> Plano interactivo</button>
-      <button class="nav-item" data-view="listas"><span class="nav-icon">▤</span> Listas comerciales</button>
-      <button class="nav-item" data-view="catalogo"><span class="nav-icon">⌂</span> Inventario de viviendas</button>
+      <button class="nav-item hidden" data-view="listas"><span class="nav-icon">▤</span> Listas comerciales</button>
+      <button class="nav-item hidden" data-view="catalogo"><span class="nav-icon">⌂</span> Inventario de viviendas</button>
       <button class="nav-item hidden" data-view="mis"><span class="nav-icon">★</span> Mis viviendas</button>
       <button class="nav-item hidden" data-view="usuarios"><span class="nav-icon">♙</span> Vendedores y usuarios</button>
       <button class="nav-item hidden" data-view="actividad"><span class="nav-icon">◷</span> Historial de cambios</button>
@@ -45,7 +45,7 @@
       <div class="kpi"><div class="kpi-top">VENDIDAS <span class="mini-dot red"></span></div><div class="kpi-value" id="kpiSold">0</div><div class="kpi-foot" id="kpiSoldFoot">Sin ventas confirmadas registradas</div></div>
     </section>
 
-    <div id="demoBanner" class="notice"><strong>Vista de exploración.</strong> Se visualiza el inventario base del plano. Para actualizar las ventas reales, inicia sesión con una cuenta autorizada. Las marcas históricas del plano no se han convertido en ventas.</div>
+    <div id="demoBanner" class="notice"><strong>Vista pública.</strong> Consulta el estado de las 120 viviendas sin precios ni información comercial. Regístrate y confirma tu correo para solicitar que administración te active como vendedor.</div>
 
     <section id="planoView" class="view visible">
       <div class="workspace">
@@ -73,7 +73,7 @@
 
     <section id="usuariosView" class="view">
       <div class="section-header"><div><span class="eyebrow teal">SOLO ADMINISTRACIÓN</span><h2>Vendedores y usuarios</h2>
-      <p>Invita nuevos asesores, activa cuentas existentes y administra permisos. Los cambios quedan registrados.</p></div></div>
+      <p>Las personas pueden registrarse como público. Tras confirmar su correo, activa al vendedor mediante el botón de aprobación. Los cambios quedan registrados.</p></div></div>
       <div class="panel user-invite-panel">
         <h3>Invitar un vendedor</h3>
         <form id="inviteForm" class="user-invite-form">
@@ -81,7 +81,7 @@
           <label>Correo electrónico<input id="inviteEmail" type="email" maxlength="254" placeholder="vendedor@empresa.com" required/></label>
           <button type="submit" class="btn btn-primary" id="inviteSubmit">Enviar invitación</button>
         </form>
-        <p class="section-footnote">El vendedor recibirá un enlace para establecer su contraseña. También puedes habilitar usuarios que se hayan registrado por su cuenta.</p>
+        <p class="section-footnote">El invitado verificará su correo y definirá una contraseña. Después, selecciónalo en la lista y pulsa «Activar como vendedor».</p>
         <div id="inviteMessage" class="form-error hidden" role="status"></div>
       </div>
       <div class="panel user-list-panel"><div class="panel-heading"><h3>Cuentas registradas</h3><button id="reloadUsers" class="control-btn">Actualizar</button></div>
@@ -93,7 +93,7 @@
   </main>
 </div>
 
-<div class="modal-backdrop hidden" id="authModal"><div class="modal"><button class="modal-close" id="authClose" aria-label="Cerrar">×</button><div class="brand modal-brand"><div class="brand-mark">A<span>✧</span></div><div><strong>ALLEGRANZA</strong><small>ACCESO A INVENTARIO</small></div></div><h2 id="authTitle">Accede a tu inventario</h2><p>Inicia sesión para consultar los datos reales. La creación de cuentas no otorga permisos de edición automáticamente.</p><form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label id="authNameLabel" class="hidden">Nombre completo<input id="authName" type="text" maxlength="100" placeholder="Tu nombre"/></label><label>Contraseña<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /></label><div id="authError" class="form-error hidden"></div><button class="btn btn-primary btn-full" type="submit" id="authSubmit">Iniciar sesión</button></form><button class="text-button" id="authSwitch">Crear cuenta de consulta</button></div></div>
+<div class="modal-backdrop hidden" id="authModal"><div class="modal"><button class="modal-close" id="authClose" aria-label="Cerrar">×</button><div class="brand modal-brand"><div class="brand-mark">A<span>✧</span></div><div><strong>ALLEGRANZA</strong><small>ACCESO A INVENTARIO</small></div></div><h2 id="authTitle">Accede a tu inventario</h2><p>Puedes explorar públicamente el plano. Al registrarte y verificar tu correo continuarás como usuario público hasta que el administrador te apruebe como vendedor.</p><form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label id="authNameLabel" class="hidden">Nombre completo<input id="authName" type="text" maxlength="100" placeholder="Tu nombre"/></label><label>Contraseña<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /></label><div id="authError" class="form-error hidden"></div><button class="btn btn-primary btn-full" type="submit" id="authSubmit">Iniciar sesión</button></form><button class="text-button" id="authSwitch">Crear cuenta pública</button></div></div>
 <div class="modal-backdrop hidden" id="actionModal"><div class="modal"><button class="modal-close" id="actionClose" aria-label="Cerrar">×</button><span class="eyebrow teal">OPERACIÓN COMERCIAL</span><h2 id="actionTitle">Confirmar acción</h2><p id="actionDescription"></p><label id="salePriceLabel" class="hidden">Valor de venta (COP)<input id="salePriceInput" type="number" min="1" step="1000" /></label><label>Observación (opcional)<textarea id="actionNote" rows="3" placeholder="Motivo o referencia de la operación"></textarea></label><div class="form-error hidden" id="actionError"></div><button class="btn btn-primary btn-full" id="actionConfirm">Confirmar cambio</button></div></div>
 <div class="modal-backdrop hidden" id="passwordModal">
     <div class="modal"><span class="eyebrow teal">INVITACIÓN A ALLEGRANZA</span>
