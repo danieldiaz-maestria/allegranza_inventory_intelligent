@@ -56,3 +56,6 @@ body.public-mode .filter-row label:nth-child(4){display:none}
 .user-approve{font-size:11px;white-space:nowrap}
 .public-mode .workspace .detail-panel{min-height:280px}
 @media(max-width:650px){.user-approve{white-space:normal}}
+
+.public-block-outline{fill:rgba(136,174,197,.13);stroke:rgba(71,130,160,.6);stroke-width:2;stroke-dasharray:7 5;pointer-events:none}
+.public-block-label{font-size:26px;font-weight:900;fill:rgba(54,113,142,.18);text-anchor:middle;pointer-events:none}
