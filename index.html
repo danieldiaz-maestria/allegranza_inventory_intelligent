@@ -21,6 +21,7 @@
       <button class="nav-item hidden" data-view="listas"><span class="nav-icon">▤</span> Listas comerciales</button>
       <button class="nav-item hidden" data-view="catalogo"><span class="nav-icon">⌂</span> Inventario de viviendas</button>
       <button class="nav-item hidden" data-view="mis"><span class="nav-icon">★</span> Mis viviendas</button>
+      <button class="nav-item hidden" data-view="reservas"><span class="nav-icon">▣</span> Gestión de reservas</button>
       <button class="nav-item hidden" data-view="usuarios"><span class="nav-icon">♙</span> Vendedores y usuarios</button>
       <button class="nav-item hidden" data-view="actividad"><span class="nav-icon">◷</span> Historial de cambios</button>
     </nav>
@@ -69,6 +70,42 @@
       <div class="panel table-panel"><div class="table-toolbar"><label>Mostrar
       <select id="myStatus"><option value="">Reservadas y vendidas</option><option value="reservada">Solo reservadas</option><option value="vendida">Solo vendidas</option></select></label></div>
       <div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Manzana</th><th>Área</th><th>Lista</th><th>Precio</th><th>Estado</th><th>Último cambio</th></tr></thead><tbody id="myHousesBody"></tbody></table></div></div>
+    </section>
+
+    <section id="reservasView" class="view">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow teal">CONTROL DE RESERVAS · SOLO ADMINISTRACIÓN</span>
+          <h2>Gestión de reservas</h2>
+          <p>Hasta tres reservas activas por casa, de vendedores distintos. Libera, reasigna o confirma la venta de una reserva individual.</p>
+        </div>
+      </div>
+      <div class="my-metrics reserve-metrics">
+        <div class="panel own-kpi"><small>RESERVAS ACTIVAS</small><strong id="reserveActive">0</strong></div>
+        <div class="panel own-kpi"><small>CASAS CON RESERVAS</small><strong id="reserveHouses">0</strong></div>
+        <div class="panel own-kpi"><small>CASAS CON 3 / 3</small><strong id="reserveFull">0</strong></div>
+      </div>
+      <div class="panel reserve-panel">
+        <div class="reserve-toolbar">
+          <label>Vivienda<input id="reserveFilterHouse" placeholder="Ej. H06" autocomplete="off"></label>
+          <label>Vendedor<select id="reserveFilterSeller"><option value="">Todos los vendedores</option></select></label>
+          <label>Estado<select id="reserveFilterStatus">
+            <option value="activa">Solo activas</option>
+            <option value="todas">Todas, incluido historial</option>
+            <option value="liberada">Liberadas</option>
+            <option value="convertida">Convertidas en venta</option>
+            <option value="cancelada_venta">Canceladas por venta</option>
+          </select></label>
+          <button type="button" id="reserveReload" class="btn btn-outline">Actualizar</button>
+        </div>
+        <div class="table-scroller"><table class="inventory-table reservations-table">
+          <thead><tr>
+            <th>Casa</th><th>Vendedor</th><th>Estado</th><th>Reserva</th><th>Fecha</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="reservationsBody"><tr><td colspan="6">Sin reservas registradas.</td></tr></tbody>
+        </table></div>
+      </div>
+      <p class="section-footnote">Cuando se confirma una venta, la reserva ganadora queda registrada como convertida y las otras reservas activas se cancelan. No se eliminan del historial.</p>
     </section>
 
     <section id="usuariosView" class="view">
