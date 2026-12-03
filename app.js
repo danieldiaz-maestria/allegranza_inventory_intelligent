@@ -192,6 +192,7 @@ async function recoverSession(){
    notify(reason,true);
    return;
  }
+ const fromInvite=fragment.get('type')==='invite';
  if(fragment.has('access_token')&&fragment.has('refresh_token')){
    storeSession({
      access_token:fragment.get('access_token'), refresh_token:fragment.get('refresh_token'),
@@ -207,6 +208,7 @@ async function recoverSession(){
  try{
    if(old.expires_at && Date.now()/1000>=old.expires_at-45)await refreshToken();
    await remoteRequest('/auth/v1/user');await loadRemote();
+   if(fromInvite){ui('passwordModal').classList.remove('hidden');notify('Invitación aceptada. Crea tu contraseña para acceder en adelante.');}
  }catch(e){
    storeSession(null);
    notify(e.message?.includes('perfil aún no está habilitado')
@@ -217,23 +219,130 @@ async function recoverSession(){
 }
 async function refreshToken(){if(!state.session?.refresh_token)throw Error('No hay credencial de renovación');const x=await remoteRequest('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:state.session.refresh_token})});storeSession({...state.session,...x,expires_at:Math.floor(Date.now()/1000)+x.expires_in})}
 async function verifyToken(){if(state.session?.expires_at && Date.now()/1000>state.session.expires_at-90)await refreshToken();}
-async function loadRemote(){if(!state.session)return;await verifyToken();const user=await remoteRequest('/auth/v1/user');let p=await remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active&user_id=eq.'+encodeURIComponent(user.id));state.profile=p?.[0]??{role:'consulta',active:false};if(!state.profile.active)throw Error('Tu perfil aún no está habilitado');const [houses,prices,settings]=await Promise.all([
- remoteRequest('/rest/v1/allegranza_houses?select=id,block,unit_no,stage,area_m2,list_no,additional,plan_marked,enabled,status,agreed_price_cop,sold_at,updated_at&order=id.asc'),
- remoteRequest('/rest/v1/allegranza_prices?select=list_no,area_m2,price_cop&order=list_no.asc'),
- remoteRequest('/rest/v1/allegranza_settings?select=key,value_numeric')]);
- const locations=new Map(state.lots.map(l=>[l.id,l]));state.lots=houses.map(h=>fixLot({...locations.get(h.id),...h}));state.prices=prices;state.additionalPrice=Number(settings.find(s=>s.key==='additional_price_cop')?.value_numeric??0)||null;state.remote=true;state.lastSync=new Date();setSessionUI();refresh();if(admin())try{state.audit=await remoteRequest('/rest/v1/allegranza_audit?select=id,house_id,event,old_status,new_status,note,created_at&order=id.desc&limit=100')}catch{state.audit=[]};if(state.view==='actividad')renderAudit();initRealtime();}
-function setSessionUI(){let logged=Boolean(state.session),role=stateRole();ui('authButton').classList.toggle('hidden',logged);ui('logoutButton').classList.toggle('hidden',!logged);ui('rolePill').textContent=logged?`Rol: ${role}`:'Vista previa';ui('connectionLabel').textContent=state.remote?'Datos sincronizados':'Vista de demostración';ui('demoBanner').classList.toggle('hidden',state.remote);const live=ui('livePill');live.classList.toggle('is-live',state.real);live.querySelector('span:last-child').textContent=state.remote?(state.real?'Actualización en vivo':'Conectado · sincronización'):'Modo demostración';ui('syncText').textContent=state.lastSync?'Última sincronización '+state.lastSync.toLocaleTimeString('es-CO'):'Datos base';}
-function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta de consulta';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta de consulta':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');}
+async function loadRemote(){
+ if(!state.session)return;
+ await verifyToken();
+ const user=await remoteRequest('/auth/v1/user');
+ const profiles=await remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active,display_name,email&user_id=eq.'+encodeURIComponent(user.id));
+ state.profile=profiles?.[0]||{user_id:user.id,role:'consulta',active:false};
+ if(!state.profile.active)throw Error('Tu perfil aún no está habilitado');
+ const [houses,prices,settings,userList]=await Promise.all([
+   remoteRequest('/rest/v1/allegranza_houses?select=id,block,unit_no,stage,area_m2,list_no,additional,plan_marked,enabled,status,agent_id,status_set_by,status_changed_at,agreed_price_cop,reserved_at,sold_at,updated_at&order=id.asc'),
+   remoteRequest('/rest/v1/allegranza_prices?select=list_no,area_m2,price_cop&order=list_no.asc'),
+   remoteRequest('/rest/v1/allegranza_settings?select=key,value_numeric'),
+   admin()?remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active,email,display_name,created_at&order=created_at.asc'):Promise.resolve([state.profile])
+ ]);
+ const locations=new Map(state.lots.map(l=>[l.id,l]));
+ state.lots=houses.map(h=>fixLot({...locations.get(h.id),...h}));
+ state.prices=prices;
+ state.users=userList;
+ state.additionalPrice=Number(settings.find(x=>x.key==='additional_price_cop')?.value_numeric??0)||null;
+ state.remote=true;state.lastSync=new Date();
+ setSessionUI();refresh();
+ if(admin())try{
+  state.audit=await remoteRequest('/rest/v1/allegranza_audit?select=id,house_id,actor,event,old_status,new_status,note,created_at&order=id.desc&limit=100');
+ }catch{state.audit=[]}
+ else state.audit=[];
+ if(state.view==='actividad')renderAudit();
+ initRealtime();
+}
+function setSessionUI(){
+ const logged=Boolean(state.session),role=stateRole();
+ ui('authButton').classList.toggle('hidden',logged);
+ ui('logoutButton').classList.toggle('hidden',!logged);
+ ui('rolePill').textContent=logged?'Rol: '+role:'Vista previa';
+ ui('connectionLabel').textContent=state.remote?'Datos sincronizados':'Vista de demostración';
+ ui('demoBanner').classList.toggle('hidden',state.remote);
+ const live=ui('livePill');live.classList.toggle('is-live',state.real);
+ live.querySelector('span:last-child').textContent=state.remote?(state.real?'Actualización en vivo':'Conectado · sincronización'):'Modo demostración';
+ ui('syncText').textContent=state.lastSync?'Última sincronización '+state.lastSync.toLocaleTimeString('es-CO'):'Datos base';
+ document.querySelector('[data-view="mis"]').classList.toggle('hidden',!advisor()&&!admin());
+ document.querySelector('[data-view="usuarios"]').classList.toggle('hidden',!admin());
+ document.querySelector('[data-view="actividad"]').classList.toggle('hidden',!admin());
+ if((state.view==='usuarios'||state.view==='actividad')&&!admin())setView('plano');
+ if(state.view==='mis'&&!advisor()&&!admin())setView('plano');
+}
+function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta de consulta';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta de consulta':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
+ ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
+ ui('authName').required=mode==='signup';
+}
 async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.trim(),password=ui('authPassword').value;ui('authError').classList.add('hidden');ui('authSubmit').disabled=true;try{
- const mode=state.authMode;const redirect='https://allegranza-smart-inventory.netlify.app/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify({email,password})});
+ const mode=state.authMode;const redirect='https://allegranza-smart-inventory.netlify.app/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify(mode==='signup'?{email,password,data:{display_name:ui('authName').value.trim()}}:{email,password})});
  if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify('Sesión iniciada. Datos reales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
-function logout(){if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.audit=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setSessionUI();refresh()});notify('Sesión cerrada. Mostrando inventario base.');}
+function logout(){if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.audit=[];state.users=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setSessionUI();setView('plano');refresh()});notify('Sesión cerrada. Mostrando inventario base.');}
 function openAction(houseId,act){if(!editable())return notify('Necesitas permiso para realizar esta acción',true);if(houseId.startsWith('segment:')&&!admin())return;const house=state.lots.find(h=>h.id===houseId);state.pendingAction={houseId,act};ui('actionError').classList.add('hidden');ui('actionNote').value='';ui('salePriceLabel').classList.toggle('hidden',act!=='vendida');if(act==='vendida'&&house)ui('salePriceInput').value=Math.round(getPrice(house.list_no,house.area_m2)||0);const heading=houseId.startsWith('segment:')?'grupo de viviendas':houseId;
  ui('actionTitle').textContent=({vendida:'Confirmar venta',reservada:'Registrar reserva',disponible:'Liberar vivienda',bloqueada:'Bloquear vivienda',toggle:house?.enabled?'Deshabilitar vivienda':'Habilitar vivienda','open-cohort':'Habilitar siguiente grupo','close-cohort':'Cerrar grupo'})[act]||'Modificar estado';
  ui('actionDescription').textContent=`${heading} · Confirma el cambio que deseas registrar en el inventario real. La operación quedará auditada.`;ui('actionModal').classList.remove('hidden')}
 async function performAction(){if(!state.pendingAction||!state.session)return;ui('actionConfirm').disabled=true;ui('actionError').classList.add('hidden');const {act,houseId}=state.pendingAction;const note=ui('actionNote').value.trim();try{await verifyToken();let body={},rpc='';if(act==='toggle'){const h=state.lots.find(x=>x.id===houseId);rpc='allegranza_set_enabled';body={p_house_id:houseId,p_enabled:!h.enabled,p_note:note}}else if(act==='open-cohort'||act==='close-cohort'){const [_,area,list]=houseId.split(':');rpc='allegranza_set_cohort_enabled';body={p_area_m2:Number(area),p_list_no:Number(list),p_enabled:act==='open-cohort',p_note:note}}else{rpc='allegranza_change_status';body={p_house_id:houseId,p_new_status:act,p_sale_price:act==='vendida'?Number(ui('salePriceInput').value):null,p_note:note};if(act==='vendida'&&!(body.p_sale_price>0))throw Error('El precio de venta debe ser mayor que cero')};await remoteRequest('/rest/v1/rpc/'+rpc,{method:'POST',body:JSON.stringify(body)});ui('actionModal').classList.add('hidden');notify('Cambio registrado correctamente');await loadRemote();}catch(err){ui('actionError').textContent=err.message;ui('actionError').classList.remove('hidden');notify('No se guardó el cambio',true)}finally{ui('actionConfirm').disabled=false}}
+
+async function inviteAdvisor(e){
+ e.preventDefault();
+ if(!admin())return notify('Acción exclusiva de administración',true);
+ const name=ui('inviteName').value.trim(),email=ui('inviteEmail').value.trim().toLowerCase();
+ const submit=ui('inviteSubmit'),message=ui('inviteMessage');
+ message.classList.add('hidden');submit.disabled=true;submit.textContent='Enviando invitación...';
+ try {
+   await verifyToken();
+   const resp=await fetch(API+'/functions/v1/allegranza-invite-asesor',{
+     method:'POST',headers:{'Content-Type':'application/json',apikey:PUBLIC_KEY,Authorization:'Bearer '+state.session.access_token},
+     body:JSON.stringify({email,display_name:name})
+   });
+   const payload=await resp.json().catch(()=>({}));
+   if(!resp.ok)throw Error(payload.error||payload.message||'No fue posible enviar la invitación');
+   ui('inviteForm').reset();
+   notify('Invitación enviada al correo '+email);
+   message.textContent='Invitación enviada. El usuario aparecerá como asesor activo cuando termine de registrarse.';
+   message.classList.remove('hidden');message.classList.add('success');
+   await loadRemote();
+ }catch(err){
+   message.textContent=err.message;
+   message.classList.remove('hidden');message.classList.remove('success');
+ }finally{submit.disabled=false;submit.textContent='Enviar invitación'}
+}
+async function saveUserRole(id,item){
+ if(!admin())return notify('No tienes permisos',true);
+ const role=item.querySelector('.user-role').value;
+ const active=item.querySelector('.user-enabled').checked;
+ const save=item.querySelector('.user-save');save.disabled=true;
+ try{
+   await verifyToken();
+   await remoteRequest('/rest/v1/rpc/allegranza_set_profile_role',{
+     method:'POST',body:JSON.stringify({p_user_id:id,p_role:role,p_active:active})
+   });
+   notify('Permisos actualizados');
+   await loadRemote();
+ }catch(err){notify(err.message,true);save.disabled=false}
+}
+async function assignAdvisorToHouse(id,agentId){
+ if(!admin())return notify('No tienes permisos',true);
+ if(!agentId)return notify('Selecciona un asesor activo',true);
+ try{
+   await verifyToken();
+   await remoteRequest('/rest/v1/rpc/allegranza_assign_agent',{
+     method:'POST',body:JSON.stringify({p_house_id:id,p_agent_id:agentId,p_note:'Asignación desde ficha comercial'})
+   });
+   notify('Asesor responsable actualizado');
+   await loadRemote();
+ }catch(err){notify(err.message,true)}
+}
+async function saveInvitedPassword(e){
+ e.preventDefault();
+ const pw=ui('newPassword').value;
+ if(pw.length<8){ui('passwordError').textContent='Usa al menos 8 caracteres';ui('passwordError').classList.remove('hidden');return}
+ const btn=ui('passwordSubmit');btn.disabled=true;
+ try{
+   await verifyToken();
+   await remoteRequest('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});
+   ui('passwordModal').classList.add('hidden');
+   ui('passwordForm').reset();
+   ui('passwordError').classList.add('hidden');
+   notify('Contraseña configurada. Tu perfil de asesor está listo.');
+ }catch(err){ui('passwordError').textContent=err.message;ui('passwordError').classList.remove('hidden')}
+ finally{btn.disabled=false}
+}
+
 let pendingRefresh=null;
 function initRealtime(){if(!state.remote||!state.session)return;if(state.socket){try{state.socket.close()}catch{}}const url=API.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PUBLIC_KEY)+'&vsn=1.0.0';let socket;try{socket=new WebSocket(url)}catch{state.real=false;setSessionUI();return}state.socket=socket;const ref=String(++state.channelId);const topic='realtime:public:allegranza_houses';let heartbeat;
  socket.onopen=()=>{socket.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{self:false},postgres_changes:[{event:'*',schema:'public',table:'allegranza_houses'}]},access_token:state.session.access_token},ref,join_ref:ref}));heartbeat=setInterval(()=>{if(socket.readyState===1)socket.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++state.channelId)}))},25000)};
