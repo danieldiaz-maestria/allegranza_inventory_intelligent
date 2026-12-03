@@ -1,18 +1,26 @@
 // Administrative invitation endpoint: only active Allegranza admins may invite.
 // Service key stays in the Edge runtime and is never sent to the browser.
-const ORIGIN = 'https://allegranza-smart-inventory.netlify.app';
-const CORS = {
-  'Access-Control-Allow-Origin': ORIGIN,
+const PAGES_ORIGIN = 'https://danieldiaz-maestria.github.io';
+const PAGES_URL = PAGES_ORIGIN + '/allegranza_inventory_intelligent/';
+const LEGACY_ORIGIN = 'https://allegranza-smart-inventory.netlify.app';
+const ALLOWED_ORIGINS = new Set([PAGES_ORIGIN, LEGACY_ORIGIN]);
+const BASE_CORS = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Content-Type': 'application/json',
   'Vary': 'Origin',
 };
-const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers:CORS});
-Deno.serve(async(req: Request) => {
-  if (req.method==='OPTIONS') return new Response(null,{status:204,headers:CORS});
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get('origin') || '';
+  const allowed = ALLOWED_ORIGINS.has(origin);
+  const headers = {...BASE_CORS,...(allowed ? {'Access-Control-Allow-Origin':origin} : {})};
+  const reply = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {status,headers});
+  if (req.method === 'OPTIONS')
+    return new Response(null,{status:allowed?204:403,headers});
   if (req.method!=='POST') return reply(405,{error:'Método no permitido'});
-  if (req.headers.get('origin')!==ORIGIN) return reply(403,{error:'Origen no autorizado'});
+  if (!allowed) return reply(403,{error:'Origen no autorizado'});
+  const targetUrl = origin===PAGES_ORIGIN ? PAGES_URL : LEGACY_ORIGIN+'/';
   const jwt = (req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'').trim();
   if (!jwt) return reply(401,{error:'Sesión requerida'});
   const base=Deno.env.get('SUPABASE_URL');
@@ -40,7 +48,7 @@ Deno.serve(async(req: Request) => {
     if(fullName.length<2||fullName.length>100)
       return reply(400,{error:'Escribe el nombre completo del vendedor'});
     const invite=await fetch(base+'/auth/v1/invite?redirect_to='+
-       encodeURIComponent(ORIGIN+'/'),{
+       encodeURIComponent(targetUrl),{
        method:'POST',headers:authHead,body:JSON.stringify({
          email,data:{display_name:fullName}
        })
