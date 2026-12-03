@@ -32,3 +32,27 @@
 .table-toolbar label select{padding:9px;border:1px solid #dce5eb;background:#fff;border-radius:9px}
 @media(max-width:1000px){.user-invite-form{grid-template-columns:repeat(2,minmax(0,1fr))}.user-invite-form button{grid-column:span 2}.user-item{align-items:flex-start;flex-direction:column}}
 @media(max-width:650px){.user-invite-form{grid-template-columns:1fr}.user-invite-form button{grid-column:auto}.user-controls{width:100%}.user-controls .user-save{margin-left:auto}.own-kpi{padding:13px}.my-metrics{gap:8px}}
+
+/* Public permission: map and status only. Background annotations remain private
+   in the live UI; state pins are rendered from public RPC data. */
+body.public-mode #planImage{visibility:hidden}
+body.public-mode #mapInner{
+  background-color:#f6fafc;
+  background-image:linear-gradient(90deg,rgba(23,72,99,.06) 1px,transparent 1px),
+                   linear-gradient(rgba(23,72,99,.06) 1px,transparent 1px);
+  background-size:30px 30px;
+}
+body.public-mode .filter-row label:nth-child(2),
+body.public-mode .filter-row label:nth-child(3),
+body.public-mode .filter-row label:nth-child(4){display:none}
+.public-only-notice{
+  padding:14px 15px;border-radius:10px;background:#eef8f6;
+  border:1px solid #c6e9df;color:#3c6672;font-size:12px;line-height:1.65;
+}
+.user-verification{
+  display:inline-block;width:max-content;max-width:100%;font-size:10px;
+  border-radius:999px;padding:4px 9px;background:#eef4f7;color:#506a7d;
+}
+.user-approve{font-size:11px;white-space:nowrap}
+.public-mode .workspace .detail-panel{min-height:280px}
+@media(max-width:650px){.user-approve{white-space:normal}}
