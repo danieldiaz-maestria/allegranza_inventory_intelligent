@@ -179,61 +179,86 @@ function choose(id){state.selected=id;setView('plano');refreshMap();renderDetail
 function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
  ui('detailNumber').textContent=h?.id??'—';
- if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre el plano para consultar el estado de una casa.</p></div>';return}
+ if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic en el plano para consultar la casa y su estado.</p></div>';return}
  const status=derivedStatus(h);
  if(publicViewer()){
-   el.innerHTML=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
+  el.innerHTML=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
    <span class="status-pill ${status}">${statusText(h)}</span>
-   <p class="public-only-notice">Vista pública: solo se muestra la ubicación y el estado comercial de las viviendas. Los precios, áreas, listas y responsables están reservados para el personal autorizado.</p>
-   ${state.session?'<p class="mini-caution">Tu cuenta está pendiente de autorización. La administración debe activar tu perfil para ser vendedor.</p>':'<p class="mini-caution">Puedes registrarte y confirmar tu correo. Después, administración podrá activarte como vendedor.</p>'}`;
-   return;
+   <p class="public-only-notice">Vista pública: únicamente se muestra la ubicación y el estado de la vivienda. Los datos comerciales son privados.</p>`;
+  return;
  }
- const price=housePrice(h);
+ const price=housePrice(h), count=reservationCount(h),mine=myActiveReservation(h);
  const hiddenPrice=advisor()&&!h.enabled;
  let html=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
-   <span class="status-pill ${status}">${statusText(h)}</span>
-   <div class="detail-stats">
-    <div class="metric-box"><small>MANZANA</small><b>${escaped(h.block)}</b></div>
-    <div class="metric-box"><small>ETAPA</small><b>Etapa ${h.stage}</b></div>
-    <div class="metric-box"><small>TIPOLOGÍA</small><b>${h.area_m2} m²</b></div>
-    <div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>
-   </div><div class="price-hero">
-    <span>${hiddenPrice?'Precio restringido':h.status==='vendida'&&admin()?'Valor de venta registrado':'Precio comercial'}</span>
-    <strong>${hiddenPrice?'No disponible':shortCOP(price)}</strong>
-    <div class="price-note">${hiddenPrice?'La vivienda todavía no está habilitada para comercialización.':valCOP(price)}</div>
-   </div>`;
+ <span class="status-pill ${status}">${statusText(h)}</span>
+ <div class="detail-stats">
+   <div class="metric-box"><small>MANZANA</small><b>${escaped(h.block)}</b></div>
+   <div class="metric-box"><small>ETAPA</small><b>Etapa ${h.stage}</b></div>
+   <div class="metric-box"><small>TIPOLOGÍA</small><b>${h.area_m2} m²</b></div>
+   <div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>
+ </div>
+ <div class="price-hero">
+  <span>${hiddenPrice?'Precio restringido':'Precio comercial'}</span>
+  <strong>${hiddenPrice?'No disponible':shortCOP(price)}</strong>
+  <div class="price-note">${hiddenPrice?'La vivienda aún no está habilitada.':valCOP(price)}</div>
+ </div>
+ <div class="reserve-capacity">
+   <span>Reservas activas</span><strong>${count} / 3</strong>
+   <div class="reserve-capacity-track"><span style="width:${Math.min(100,count/3*100)}%"></span></div>
+   <small>${count>=3?'Cupo de reservas completo.':'Quedan '+(3-count)+' cupo(s) para reservar.'}</small>
+ </div>`;
  if(admin()){
-   html+='<div class="detail-section-title">Evolución de precio por lista</div><div class="price-grid">';
-   for(let l=0;l<7;l++)html+=`<div class="price-list-item ${h.list_no===l?'active':''}"><small>Lista ${l}</small><strong>${shortCOP(getPrice(l,h.area_m2))}</strong></div>`;
+   html+='<div class="detail-section-title">Evolución comercial por listas</div><div class="price-grid">';
+   for(let i=0;i<7;i++)html+=`<div class="price-list-item ${h.list_no===i?'active':''}"><small>Lista ${i}</small><strong>${shortCOP(getPrice(i,h.area_m2))}</strong></div>`;
    html+='</div>';
-   if(h.source_marked||h.plan_marked)html+='<p class="mini-caution">Esta vivienda estaba marcada en el plano original, pero no se ha considerado venta confirmada.</p>';
  }
- if(state.remote&&(h.status==='reservada'||h.status==='vendida')){
-   html+='<div class="detail-section-title">Responsabilidad comercial</div>';
-   const ownAgent=h.agent_id===myId();
-   html+='<div class="agent-info"><div><small>Asesor responsable</small><strong>'+escaped(admin()?agentLabel(h.agent_id):ownAgent?'Tú':'Otro asesor')+'</strong></div>';
-   if(admin())html+='<div><small>Último cambio de estado</small><strong>'+escaped(agentLabel(h.status_set_by))+'</strong><small>'+escaped(showDate(h.status_changed_at))+'</small></div>';
-   html+='</div>';
-   if(admin()&&state.users.some(u=>u.role==='asesor'&&u.active)){
-     html+='<div class="agent-assign"><label for="agentAssignment">Asignar o cambiar asesor</label><select id="agentAssignment"><option value="">Seleccionar asesor</option>';
-     for(const p of state.users.filter(p=>p.role==='asesor'&&p.active))html+='<option value="'+escaped(p.user_id)+'"'+(p.user_id===h.agent_id?' selected':'')+'>'+escaped(p.display_name||p.email||p.user_id)+'</option>';
-     html+='</select><button class="btn btn-outline" id="assignAgentButton" type="button">Guardar asesor</button></div>';
+ if(h.status==='vendida'){
+   html+='<div class="detail-section-title">Responsable de venta</div><div class="agent-info"><strong>'+escaped(admin()?sellerName(h.agent_id):h.agent_id===myId()?'Tú':'Venta registrada')+'</strong></div>';
+   if(admin()&&activeSellers().length){
+     html+='<div class="agent-assign"><label for="agentAssignment">Reasignar responsable de venta</label><select id="agentAssignment"><option value="">Seleccionar asesor</option>';
+     for(const p of activeSellers())html+='<option value="'+escaped(p.user_id)+'"'+(p.user_id===h.agent_id?' selected':'')+'>'+escaped(p.display_name||p.email||p.user_id)+'</option>';
+     html+='</select><button type="button" class="btn btn-outline" id="assignAgentButton">Guardar asesor</button></div>';
    }
  }
- if(editable()&&mayManage(h)){
-   html+='<div class="detail-section-title">Acciones autorizadas</div><div class="detail-actions">';
-   if(admin())html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
-   if(h.enabled&&status!=='vendida'){
-     if(status!=='reservada')html+=`<button class="btn btn-outline" data-act="reservada" data-house="${h.id}">Reservar</button>`;
-     if(status==='reservada')html+=`<button class="btn btn-light" data-act="disponible" data-house="${h.id}">Liberar reserva</button>`;
-     html+=`<button class="btn btn-primary" data-act="vendida" data-house="${h.id}">Confirmar venta</button>`;
+ if(count>0){
+  html+='<div class="detail-section-title">Reservas individuales</div>';
+  if(admin()){
+   for(const r of activeReservations(h.id)){
+     html+=`<div class="reserve-detail-item">
+      <div><strong>Reserva #${r.id} · ${escaped(sellerName(r.advisor_id))}</strong>
+      <small>${escaped(showDate(r.created_at))}</small></div>
+      <div class="reserve-detail-actions">
+       <button class="btn btn-outline" data-res-action="release-reservation" data-res-id="${r.id}">Liberar</button>
+       <button class="btn btn-outline" data-res-action="reassign-reservation" data-res-id="${r.id}">Reasignar</button>
+       <button class="btn btn-primary" data-res-action="sell-reservation" data-res-id="${r.id}">Vender</button>
+      </div></div>`;
    }
-   if(admin()&&status==='vendida')html+=`<button class="btn btn-danger" data-act="disponible" data-house="${h.id}">Revertir venta</button>`;
-   if(admin()&&status!=='bloqueada')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
-   html+='</div>';
+  }else if(mine){
+   html+=`<div class="reserve-detail-item">
+     <div><strong>Tu reserva #${mine.id}</strong><small>Creada el ${escaped(showDate(mine.created_at))}</small></div>
+     <div class="reserve-detail-actions">
+       <button class="btn btn-outline" data-res-action="release-reservation" data-res-id="${mine.id}">Liberar mi reserva</button>
+       <button class="btn btn-primary" data-res-action="sell-reservation" data-res-id="${mine.id}">Confirmar venta</button>
+     </div>
+   </div>`;
+  }else{
+   html+='<p class="mini-caution">La vivienda tiene reservas de otros asesores. Puedes añadir una reserva si hay cupo, sin conocer sus datos personales.</p>';
+  }
+ }
+ if(editable()){
+  html+='<div class="detail-section-title">Acciones autorizadas</div><div class="detail-actions">';
+  if(admin())html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
+  if(h.enabled&&status!=='vendida'&&status!=='bloqueada'){
+   if(count<3 && !mine)html+=`<button class="btn btn-outline" data-act="reservada" data-house="${h.id}">Añadir reserva (${count}/3)</button>`;
+   if(count===0)html+=`<button class="btn btn-primary" data-act="vendida" data-house="${h.id}">Confirmar venta directa</button>`;
+  }
+  if(admin()&&status==='vendida')html+=`<button class="btn btn-danger" data-act="disponible" data-house="${h.id}">Revertir venta</button>`;
+  if(admin()&&status!=='bloqueada'&&count===0&&status!=='vendida')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
+  html+='</div>';
  }
  el.innerHTML=html;
- el.querySelectorAll('[data-act]').forEach(btn=>btn.addEventListener('click',()=>openAction(btn.dataset.house,btn.dataset.act)));
+ el.querySelectorAll('[data-act]').forEach(btn=>btn.onclick=()=>openAction(btn.dataset.house,btn.dataset.act));
+ el.querySelectorAll('[data-res-action]').forEach(btn=>btn.onclick=()=>openAction('res:'+btn.dataset.resId,btn.dataset.resAction));
  const assign=ui('assignAgentButton');
  if(assign)assign.onclick=()=>assignAdvisorToHouse(h.id,ui('agentAssignment').value);
 }
