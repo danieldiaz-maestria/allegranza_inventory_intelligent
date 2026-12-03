@@ -526,10 +526,105 @@ async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify(publicViewer()?'Correo confirmado. Tu cuenta puede ver el plano público hasta que administración la active.':'Sesión iniciada. Datos comerciales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
 function logout(){if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
-function openAction(houseId,act){if(!editable())return notify('Necesitas permiso para realizar esta acción',true);if(houseId.startsWith('segment:')&&!admin())return;const house=state.lots.find(h=>h.id===houseId);state.pendingAction={houseId,act};ui('actionError').classList.add('hidden');ui('actionNote').value='';ui('salePriceLabel').classList.toggle('hidden',act!=='vendida');if(act==='vendida'&&house)ui('salePriceInput').value=Math.round(housePrice(house)||0);const heading=houseId.startsWith('segment:')?'grupo de viviendas':houseId;
- ui('actionTitle').textContent=({vendida:'Confirmar venta',reservada:'Registrar reserva',disponible:'Liberar vivienda',bloqueada:'Bloquear vivienda',toggle:house?.enabled?'Deshabilitar vivienda':'Habilitar vivienda','open-cohort':'Habilitar siguiente grupo','close-cohort':'Cerrar grupo'})[act]||'Modificar estado';
- ui('actionDescription').textContent=`${heading} · Confirma el cambio que deseas registrar en el inventario real. La operación quedará auditada.`;ui('actionModal').classList.remove('hidden')}
-async function performAction(){if(!state.pendingAction||!state.session)return;ui('actionConfirm').disabled=true;ui('actionError').classList.add('hidden');const {act,houseId}=state.pendingAction;const note=ui('actionNote').value.trim();try{await verifyToken();let body={},rpc='';if(act==='toggle'){const h=state.lots.find(x=>x.id===houseId);rpc='allegranza_set_enabled';body={p_house_id:houseId,p_enabled:!h.enabled,p_note:note}}else if(act==='open-cohort'||act==='close-cohort'){const [_,area,list]=houseId.split(':');rpc='allegranza_set_cohort_enabled';body={p_area_m2:Number(area),p_list_no:Number(list),p_enabled:act==='open-cohort',p_note:note}}else{rpc='allegranza_change_status';body={p_house_id:houseId,p_new_status:act,p_sale_price:act==='vendida'?Number(ui('salePriceInput').value):null,p_note:note};if(act==='vendida'&&!(body.p_sale_price>0))throw Error('El precio de venta debe ser mayor que cero')};await remoteRequest('/rest/v1/rpc/'+rpc,{method:'POST',body:JSON.stringify(body)});ui('actionModal').classList.add('hidden');notify('Cambio registrado correctamente');await loadRemote();}catch(err){ui('actionError').textContent=err.message;ui('actionError').classList.remove('hidden');notify('No se guardó el cambio',true)}finally{ui('actionConfirm').disabled=false}}
+function openAction(target,act){
+ if(!editable())return notify('Necesitas permiso para esta operación',true);
+ if(target.startsWith('segment:')&&!admin())return;
+ const isReservation=target.startsWith('res:');
+ const res=isReservation?state.reservations.find(r=>String(r.id)===target.slice(4)):null;
+ if(isReservation&&(!res||res.status!=='activa'))return notify('Reserva no encontrada o cerrada',true);
+ const houseId=isReservation?res.house_id:target;
+ const house=state.lots.find(h=>h.id===houseId);
+ if(!house&&!houseId.startsWith('segment:'))return notify('Casa no encontrada',true);
+ if(act==='reservada'&&house&&(reservationCount(house)>=3||myActiveReservation(house)))return notify('No puedes añadir otra reserva a esta casa',true);
+ state.pendingAction={houseId,act,reservationId:res?.id??null};
+ ui('actionError').classList.add('hidden');
+ ui('actionNote').value='';
+ const isSale=act==='vendida'||act==='sell-reservation';
+ ui('salePriceLabel').classList.toggle('hidden',!isSale);
+ if(isSale&&house)ui('salePriceInput').value=Math.round(housePrice(house)||0);
+ const assign=admin()&&(act==='reservada'||act==='reassign-reservation');
+ ui('reservationAdvisorLabel').classList.toggle('hidden',!assign);
+ if(assign){
+  const select=ui('reservationAdvisorSelect');
+  select.replaceChildren();
+  const empty=document.createElement('option');empty.value='';empty.textContent='Seleccionar vendedor activo';select.appendChild(empty);
+  for(const p of activeSellers()){
+   const option=document.createElement('option');
+   option.value=p.user_id;option.textContent=p.display_name||p.email||p.user_id;
+   select.appendChild(option);
+  }
+  if(act==='reassign-reservation'&&res)select.value=res.advisor_id;
+ }
+ const heading=houseId.startsWith('segment:')?'grupo de viviendas':'casa '+houseId;
+ ui('actionTitle').textContent=({
+  vendida:'Confirmar venta directa',
+  reservada:'Añadir reserva',
+  'release-reservation':'Liberar reserva #'+res?.id,
+  'reassign-reservation':'Reasignar reserva #'+res?.id,
+  'sell-reservation':'Confirmar venta con reserva #'+res?.id,
+  disponible:'Revertir venta',
+  bloqueada:'Bloquear vivienda',
+  toggle:house?.enabled?'Deshabilitar vivienda':'Habilitar vivienda',
+  'open-cohort':'Habilitar siguiente grupo','close-cohort':'Cerrar grupo'
+ })[act]||'Modificar estado';
+ ui('actionDescription').textContent=heading+' · '+(
+  act==='reservada'?'La casa admite un máximo de tres reservas activas, una por vendedor.':
+  act==='sell-reservation'?'La reserva seleccionada se convierte en venta y las demás reservas de esta casa se cierran.':
+  'Confirma la operación. Quedará registrada en el historial.'
+ );
+ ui('actionModal').classList.remove('hidden');
+}
+async function performAction(){
+ if(!state.pendingAction||!state.session)return;
+ ui('actionConfirm').disabled=true;ui('actionError').classList.add('hidden');
+ const {act,houseId,reservationId}=state.pendingAction;
+ const note=ui('actionNote').value.trim();
+ try{
+  await verifyToken();
+  let body={},rpc='';
+  if(act==='reservada'){
+   rpc='allegranza_create_reservation';
+   const id=admin()?ui('reservationAdvisorSelect').value:null;
+   if(admin()&&!id)throw Error('Selecciona un vendedor responsable');
+   body={p_house_id:houseId,p_advisor_id:id||null,p_note:note};
+  }else if(act==='release-reservation'){
+   rpc='allegranza_release_reservation';
+   body={p_reservation_id:Number(reservationId),p_note:note};
+  }else if(act==='reassign-reservation'){
+   if(!admin())throw Error('Solo administración puede reasignar reservas');
+   const agent=ui('reservationAdvisorSelect').value;
+   if(!agent)throw Error('Selecciona el nuevo vendedor');
+   rpc='allegranza_reassign_reservation';
+   body={p_reservation_id:Number(reservationId),p_advisor_id:agent,p_note:note};
+  }else if(act==='sell-reservation'){
+   rpc='allegranza_sell_reservation';
+   const price=Number(ui('salePriceInput').value);
+   if(!(price>0))throw Error('Escribe un precio de venta válido');
+   body={p_reservation_id:Number(reservationId),p_sale_price:price,p_note:note};
+  }else if(act==='toggle'){
+   const h=state.lots.find(x=>x.id===houseId);
+   rpc='allegranza_set_enabled';body={p_house_id:houseId,p_enabled:!h.enabled,p_note:note};
+  }else if(act==='open-cohort'||act==='close-cohort'){
+   const [_,area,list]=houseId.split(':');
+   rpc='allegranza_set_cohort_enabled';
+   body={p_area_m2:Number(area),p_list_no:Number(list),p_enabled:act==='open-cohort',p_note:note};
+  }else{
+   rpc='allegranza_change_status';
+   body={p_house_id:houseId,p_new_status:act,
+     p_sale_price:act==='vendida'?Number(ui('salePriceInput').value):null,p_note:note};
+   if(act==='vendida'&&!(body.p_sale_price>0))throw Error('El precio debe ser mayor que cero');
+  }
+  await remoteRequest('/rest/v1/rpc/'+rpc,{method:'POST',body:JSON.stringify(body)});
+  ui('actionModal').classList.add('hidden');
+  notify('Operación registrada correctamente');
+  state.pendingAction=null;
+  await loadRemote();
+ }catch(err){
+  ui('actionError').textContent=err.message;
+  ui('actionError').classList.remove('hidden');
+  notify('La operación no fue guardada',true);
+ }finally{ui('actionConfirm').disabled=false}
+}
 
 async function inviteAdvisor(e){
  e.preventDefault();
