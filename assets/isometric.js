@@ -1,0 +1,135 @@
+/* Allegranza · vista isométrica conceptual.
+   Ubicaciones basadas exclusivamente en las coordenadas originales de los 120 lotes.
+   Los volúmenes son esquemáticos; no representan fachadas, alturas ni calles construidas. */
+(function(){
+ 'use strict';
+ const NS='http://www.w3.org/2000/svg';
+ const AREA={x:320,y:170,width:1020,height:755};
+ const COLOR={
+   disponible:{roof:'#159980',roofLight:'#54d9b7',left:'#e9f7f0',right:'#bad9cc',accent:'#06735f'},
+   reservada:{roof:'#d6a036',roofLight:'#ffce67',left:'#fff1d3',right:'#efd59a',accent:'#9b6a14'},
+   vendida:{roof:'#c64d61',roofLight:'#f38c9b',left:'#fae8e5',right:'#ddbbbb',accent:'#ab304b'},
+   bloqueada:{roof:'#82637e',roofLight:'#b794af',left:'#eadfe6',right:'#cbbbc9',accent:'#633a61'},
+   no_habilitada:{roof:'#8b9fa9',roofLight:'#c6d5d9',left:'#f4f5f1',right:'#d4deda',accent:'#526b77'}
+ };
+ function el(name,attrs={},text){
+   const n=document.createElementNS(NS,name);
+   for(const [k,v] of Object.entries(attrs))if(v!==undefined&&v!==null)n.setAttribute(k,String(v));
+   if(text!==undefined)n.textContent=String(text);
+   return n;
+ }
+ function p(points){return points.map(x=>x.x.toFixed(1)+','+x.y.toFixed(1)).join(' ')}
+ function hull(points){
+   if(points.length<3)return points;
+   const sorted=[...points].sort((a,b)=>a.x-b.x||a.y-b.y);
+   const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+   const low=[],high=[];
+   for(const pt of sorted){while(low.length>=2&&cross(low[low.length-2],low[low.length-1],pt)<=0)low.pop();low.push(pt)}
+   for(const pt of [...sorted].reverse()){while(high.length>=2&&cross(high[high.length-2],high[high.length-1],pt)<=0)high.pop();high.push(pt)}
+   low.pop();high.pop();return low.concat(high);
+ }
+ function inflate(points,margin){
+   const x=points.reduce((sum,v)=>sum+v.x,0)/points.length;
+   const y=points.reduce((sum,v)=>sum+v.y,0)/points.length;
+   return points.map(pt=>{
+     const d=Math.max(1,Math.hypot(pt.x-x,pt.y-y));
+     return{x:pt.x+(pt.x-x)/d*margin,y:pt.y+(pt.y-y)/d*margin};
+   });
+ }
+ function initDefs(svg){
+   const defs=el('defs');
+   const background=el('linearGradient',{id:'isoGround',x1:'0%',y1:'0%',x2:'80%',y2:'100%'});
+   background.append(el('stop',{offset:'0%','stop-color':'#ecf4ed'}),el('stop',{offset:'53%','stop-color':'#e5efe9'}),el('stop',{offset:'100%','stop-color':'#dceae3'}));
+   defs.append(background);
+   const pad=el('linearGradient',{id:'isoParcel',x1:'0%',y1:'0%',x2:'0%',y2:'100%'});
+   pad.append(el('stop',{offset:'0%','stop-color':'#fffefa'}),el('stop',{offset:'100%','stop-color':'#f1f3ea'}));
+   defs.append(pad);
+   const road=el('pattern',{id:'isoGrid',width:32,height:32,patternUnits:'userSpaceOnUse'});
+   road.append(el('path',{d:'M 32 0 L 0 0 0 32',fill:'none',stroke:'#b6cbbb','stroke-width':'0.65','stroke-opacity':'.20'}));
+   defs.append(road);
+   svg.append(defs);
+ }
+ function addGround(svg,lots){
+   initDefs(svg);
+   svg.append(el('rect',{x:AREA.x,y:AREA.y,width:AREA.width,height:AREA.height,fill:'url(#isoGround)'}));
+   svg.append(el('rect',{x:AREA.x,y:AREA.y,width:AREA.width,height:AREA.height,fill:'url(#isoGrid)'}));
+   const backdrop=el('g',{'aria-hidden':'true'});
+   // Neutral plot elevations preserve real spatial grouping without inventing roads or amenities.
+   for(const block of 'ABCDEFGHI'){
+     const coords=lots.filter(h=>h.id.startsWith(block)&&Number.isFinite(h.x)&&Number.isFinite(h.y)).map(h=>({x:h.x,y:h.y}));
+     if(coords.length<3)continue;
+     const outline=inflate(hull(coords),28);
+     const shadow=outline.map(x=>({x:x.x,y:x.y+10}));
+     backdrop.append(el('polygon',{points:p(shadow),fill:'#aabfb6',opacity:'.28'}));
+     backdrop.append(el('polygon',{points:p(outline),fill:'url(#isoParcel)',stroke:'#d4dfd8','stroke-width':2,'stroke-linejoin':'round'}));
+     const min=coords.reduce((a,v)=>v.x+v.y<a.x+a.y?v:a);
+     const label=el('g',{transform:'translate('+(min.x-19).toFixed(1)+' '+(min.y-24).toFixed(1)+')'});
+     label.append(el('circle',{r:13,fill:'#d9ebe4',stroke:'#c0d8cb','stroke-width':1.3}));
+     label.append(el('text',{'text-anchor':'middle','dominant-baseline':'central',
+       'font-size':'11','font-weight':'850',fill:'#557b6d'},block));
+     backdrop.append(label);
+   }
+   svg.append(backdrop);
+ }
+ function building(svg,house,options){
+   const type=options.status(house);
+   const style=COLOR[type]||COLOR.no_habilitada;
+   const selected=house.id===options.selected;
+   const fading=!options.matches(house);
+   const g=el('g',{
+     class:'iso-house'+(selected?' selected':'')+(fading?' filtered':''),
+     transform:'translate('+house.x+' '+house.y+')',
+     role:'button',tabindex:'0',
+     'aria-label':'Casa '+house.id+', '+options.statusText(house),
+     'data-house':house.id
+   });
+   g.append(el('title',{},'Casa '+house.id+' · '+options.statusText(house)));
+   if(selected){
+     g.append(el('ellipse',{cx:0,cy:12,rx:18,ry:9,fill:'#049c8e',opacity:'.21'}));
+     g.append(el('polygon',{points:'-16,1 0,-10 16,1 0,12',fill:'none',
+       stroke:'#0c7266','stroke-width':2.7,'stroke-linejoin':'round'}));
+   }
+   g.append(el('ellipse',{cx:0,cy:13,rx:13,ry:4.5,fill:'#45605d',opacity:'.15'}));
+   // Facade and roof surfaces: compact 2.5D volumes centered on original lot coordinates.
+   g.append(el('polygon',{points:'-11,-4 0,2 0,12 -11,6',
+     fill:style.left,stroke:'#8ca7a2','stroke-width':'.6','stroke-linejoin':'round'}));
+   g.append(el('polygon',{points:'0,2 11,-4 11,6 0,12',
+     fill:style.right,stroke:'#8ca7a2','stroke-width':'.6','stroke-linejoin':'round'}));
+   g.append(el('polygon',{points:'-11,-4 0,-12 0,2',
+     fill:style.roofLight,stroke:style.accent,'stroke-width':'.75','stroke-linejoin':'round'}));
+   g.append(el('polygon',{points:'0,-12 11,-4 0,2',
+     fill:style.roof,stroke:style.accent,'stroke-width':'.75','stroke-linejoin':'round'}));
+   // Small roof number, with a readable full identifier on hover and selection.
+   g.append(el('text',{x:0,y:-4,'text-anchor':'middle','dominant-baseline':'central',
+      fill:style.accent,'font-size':'8.4','font-weight':900,'letter-spacing':'-.4px'},
+      house.id.slice(1)));
+   if(selected){
+     const tag=el('g',{class:'iso-selected-tag','aria-hidden':'true'});
+     tag.append(el('rect',{x:-22,y:-36,width:44,height:17,rx:8.5,fill:'#103d45'}));
+     tag.append(el('text',{x:0,y:-27,'text-anchor':'middle','dominant-baseline':'central',
+       'font-size':10.4,'font-weight':800,fill:'#fff'},house.id));
+     g.append(tag);
+   }
+   const choose=()=>options.onSelect(house.id);
+   g.addEventListener('click',choose);
+   g.addEventListener('keydown',e=>{
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}
+   });
+   g.addEventListener('pointerenter',e=>options.onHover(house,e));
+   g.addEventListener('pointermove',e=>options.onHover(house,e));
+   g.addEventListener('pointerleave',options.onLeave);
+   g.addEventListener('blur',options.onLeave);
+   svg.append(g);
+ }
+ function render(svg,options){
+   if(!svg||!Array.isArray(options.lots))return;
+   svg.setAttribute('viewBox',AREA.x+' '+AREA.y+' '+AREA.width+' '+AREA.height);
+   addGround(svg,options.lots);
+   // Back-to-front order preserves a believable raised roof overlap.
+   for(const h of [...options.lots].sort((a,b)=>(a.y-b.y)||(a.x-b.x))){
+     if(!Number.isFinite(h.x)||!Number.isFinite(h.y))continue;
+     building(svg,h,options);
+   }
+ }
+ window.AllegranzaIsometric={render};
+})();
