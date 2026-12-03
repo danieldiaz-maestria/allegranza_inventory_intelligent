@@ -1,52 +1,50 @@
 # Allegranza Smart Inventory
 
-Plataforma de gestión de inventario comercial para **120 viviendas** del proyecto residencial Allegranza (Popayán).
+Gestión comercial para **120 viviendas** de Allegranza, Popayán. Frontend estático en GitHub Pages, autenticación e inventario en Supabase.
 
-**Aplicación publicada:** https://allegranza-smart-inventory.netlify.app  
-**Base de datos:** Supabase, proyecto `kbnxwuznzjeaeocinfeb`  
-**Código:** GitHub, rama `main`, despliegue continuo con Netlify.
+## Nueva dirección
 
-## Acceso por perfiles
+**GitHub Pages:** https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/
 
-- **Visitante sin cuenta o con correo sin verificar:** visualiza el plano simplificado y los estados públicos de las 120 viviendas. No recibe listas comerciales, precios, áreas ni datos de asesores.
-- **Cuenta registrada y verificada, pero sin aprobación:** continúa en el modo público. Las nuevas cuentas se registran como `consulta` con `active=false`.
-- **Vendedor activado:** ve el inventario y los precios individuales solo de viviendas habilitadas. La sección **Mis viviendas** incluye las reservas y ventas asignadas al vendedor. No consulta precios de casas no habilitadas.
-- **Administrador:** consulta todas las viviendas y precios, modifica la habilitación de listas, gestiona reservas/ventas, consulta la auditoría y asigna vendedores a casas.
+El código y la publicación automática se gestionan desde la rama `main`, mediante [GitHub Actions](https://github.com/danieldiaz-maestria/allegranza_inventory_intelligent/actions). La base de datos no se traslada: se conserva el proyecto de Supabase `kbnxwuznzjeaeocinfeb`.
 
-Las restricciones de precios se aplican desde PostgreSQL, no solo en JavaScript. La cuenta pública recibe datos mediante `allegranza_public_snapshot`. La cuenta vendedora obtiene precios filtrados mediante `allegranza_advisor_snapshot`. La lectura directa de `allegranza_prices`, `allegranza_settings` y `allegranza_houses` está reservada al administrador.
+**La primera activación de GitHub Pages requiere una configuración del propietario:**
 
-## Cómo habilitar un vendedor
+1. Abrir [Settings → Pages](https://github.com/danieldiaz-maestria/allegranza_inventory_intelligent/settings/pages).
+2. En **Build and deployment → Source**, seleccionar **GitHub Actions**.
+3. Abrir [Actions](https://github.com/danieldiaz-maestria/allegranza_inventory_intelligent/actions/workflows/pages.yml), seleccionar **Run workflow** para la rama `main`. Los siguientes cambios en `main` se despliegan automáticamente.
 
-1. El interesado abre la aplicación pública, hace clic en **Iniciar sesión → Crear cuenta pública**, se registra y verifica su correo.
-2. Hasta que administración lo apruebe, verá únicamente los estados del plano.
-3. Administración entra a **Vendedores y usuarios**, identifica la cuenta con el correo confirmado y pulsa **Activar como vendedor**.
-4. La plataforma cambia el perfil a `role=asesor, active=true` mediante la función `allegranza_set_profile_role`. El vendedor recarga la página o inicia sesión nuevamente para ver las opciones comerciales.
+El workflow `.github/workflows/pages.yml` ejecuta pruebas y publica solo `index.html`, `styles.css`, `app.js` y `assets/`. No sube código administrativo de Supabase.
 
-Un administrador también puede **Invitar vendedor** por email. Esta invitación crea una cuenta pública pendiente: verificar el correo por sí solo NO activa el rol comercial. El administrador debe completar la aprobación.
+## Configurar las redirecciones de Supabase Auth
 
-## Propiedad y trazabilidad comercial
+Abrir [Supabase → Authentication → URL Configuration](https://supabase.com/dashboard/project/kbnxwuznzjeaeocinfeb/auth/url-configuration) y configurar:
 
-Cada casa almacena su estado, asesor responsable (`agent_id`), usuario que cambió el estado (`status_set_by`) y fecha del último cambio (`status_changed_at`). Un asesor no puede modificar reservas que pertenecen a otro asesor ni revertir una venta.
+- **Site URL:** `https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/`
+- **Redirect URLs:** añadir `https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/`
 
-Cuando todas las viviendas de una tipología y lista están vendidas, se abre la siguiente lista de esa misma tipología, independientemente de las otras.
+Guardar. Esta configuración es necesaria para el regreso tras confirmar un correo o aceptar una invitación. El formulario público ya envía el redirect a GitHub Pages y la función Edge `allegranza-invite-asesor` acepta el origen `https://danieldiaz-maestria.github.io` y redirige al nuevo sitio.
 
-## Consideraciones operativas
+Los usuarios existentes volverán a iniciar sesión porque el dominio de GitHub Pages dispone de su propio almacenamiento local. **Sus cuentas, permisos, reservas y ventas siguen en Supabase.**
 
-- **Los estados visibles son los registrados en Supabase.** Las marcas X históricas del plano no se convierten automáticamente en ventas.
-- Los estados públicos se actualizan mediante consultas periódicas; los perfiles comerciales tienen sincronización periódica y suscripción de eventos según sus permisos.
-- `assets/lots.json` incluye únicamente identificadores y coordenadas (no precios ni listas).
-- El historial de GitHub contiene versiones anteriores del archivo de referencia; para información reservada use exclusivamente Supabase.
-- **El servicio de invitación está desplegado**, pero el correo real y el recorrido completo de un vendedor nuevo requieren una prueba funcional.
-- Los datos de las casas, las asignaciones históricas y el inventario de ventas deben verificarse antes de usar el sistema en comercialización real.
+## Permisos
 
-## Verificación
+- **Público / registrado sin aprobación:** plano con los estados de las viviendas, sin precios ni detalles internos.
+- **Asesor activo:** consulta precios **solo de viviendas habilitadas**, además de las reservas y ventas que tiene asignadas.
+- **Administrador:** ve precios completos, listas y auditoría; en «Vendedores y usuarios» habilita un perfil confirmado mediante «Activar como vendedor».
 
-GitHub Actions ejecuta `node scripts/check-ui.cjs` en cada cambio a `main` para verificar sintaxis JavaScript, elementos principales de UI y 120 identificadores únicos.
+La protección se aplica desde Supabase; la vista pública utiliza `allegranza_public_snapshot`, los vendedores utilizan `allegranza_advisor_snapshot` y las operaciones comerciales pasan por funciones de base de datos autorizadas.
 
 ## Estructura
 
-- `index.html`, `styles.css`, `app.js`: interfaz y lógica.
-- `assets/lots.json`: coordenadas públicas de las viviendas.
-- `assets/plano-allegranza.webp`: plano original referencial; el modo público no muestra sus anotaciones de listas.
-- `supabase/functions/allegranza-invite-asesor/index.ts`: servicio privado de invitaciones.
-- `netlify.toml`: configuración de despliegue.
+- `index.html`, `styles.css`, `app.js`: aplicación web.
+- `assets/`: plano real limpio y coordenadas del mapa.
+- `.github/workflows/pages.yml`: publicación automática por GitHub Pages.
+- `.github/workflows/validate.yml` y `scripts/check-ui.cjs`: comprobación de sintaxis y estructura.
+- `supabase/functions/allegranza-invite-asesor/index.ts`: envío seguro de invitaciones.
+
+## Consideraciones
+
+- Las X antiguas del plano no se toman como ventas confirmadas.
+- Las asignaciones iniciales y las ventas reales deben verificarse antes de operar comercialmente.
+- GitHub Pages ofrece alojamiento estático: la seguridad y persistencia de datos dependen de Supabase, no de funciones de servidor alojadas en Pages.
