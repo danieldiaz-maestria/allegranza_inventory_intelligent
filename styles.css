@@ -97,3 +97,63 @@ body.public-mode .public-block-outline,body.public-mode .public-block-label{disp
  .reserve-detail-item{display:block}
  .reserve-detail-actions{margin-top:9px}
 }
+
+/* Allegranza · masterplan isométrico 2.5D (SVG sin dependencias externas) */
+.map-heading{align-items:flex-start}
+.map-heading-caption{margin:7px 0 0;color:#83929b;font-size:11px;line-height:1.5}
+.map-mode-toolbar{display:flex;align-items:center;justify-content:space-between;
+ gap:12px;flex-wrap:wrap;padding:11px 20px 14px;background:#fff}
+.map-view-switch{display:inline-flex;align-items:stretch;border:1px solid #dce7e8;
+ border-radius:12px;background:#f2f6f6;padding:4px;gap:4px}
+.map-mode-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid transparent;border-radius:9px;padding:9px 13px;white-space:nowrap;
+ background:transparent;color:#697f8c;font-size:11px;font-weight:750;
+ transition:background-color .15s,color .15s,box-shadow .15s;min-height:37px}
+.map-mode-btn:hover{color:#14776d;background:#e4f1ed}
+.map-mode-btn.is-active{color:#075d54;background:white;border-color:#d5e9e5;
+ box-shadow:0 2px 9px #183a4212}
+.map-mode-btn:focus-visible{outline:2px solid #009d8c;outline-offset:2px}
+.map-mode-btn svg{flex-shrink:0}
+.map-mode-caption{font-size:10px;color:#869ba5;max-width:320px;line-height:1.45}
+.map-inner.isometric-mode{min-width:770px}
+.map-inner.isometric-mode #planImage{visibility:hidden!important}
+.map-inner.isometric-mode #planOverlay{background:#e5efe9}
+.map-scene-note{position:absolute;bottom:14px;left:16px;z-index:3;
+ padding:9px 12px;border:1px solid #d3e7df;border-radius:999px;
+ background:rgba(255,255,255,.94);box-shadow:0 4px 17px #1b4b4217;
+ color:#507468;font-size:10px;font-weight:700;pointer-events:none}
+.scene-note-dot{display:inline-block;width:7px;height:7px;background:#0f9b87;
+ border-radius:50%;vertical-align:middle;margin-right:6px}
+.map-house-tooltip{position:absolute;z-index:5;pointer-events:none;
+ min-width:156px;max-width:200px;border:1px solid #d1e5df;border-radius:12px;
+ background:rgba(255,255,255,.98);box-shadow:0 9px 26px #21403725;
+ padding:10px 13px;display:flex;flex-direction:column;gap:6px;
+ font-size:12px;color:#23434f}
+.map-house-tooltip strong{font-weight:850;font-size:13px}
+.map-house-tooltip small{color:#0a8e7b;font-weight:750}
+.tooltip-state{font-size:11px;font-weight:700}
+.tooltip-state.disponible{color:#087f67}
+.tooltip-state.reservada{color:#ac801e}
+.tooltip-state.vendida{color:#be465b}
+.tooltip-state.no_habilitada{color:#667d8d}
+.tooltip-state.bloqueada{color:#785773}
+.iso-house{cursor:pointer;transition:opacity .15s ease,filter .15s ease}
+.iso-house.filtered{opacity:.13}
+.iso-house:hover{filter:drop-shadow(0 4px 2px #1c4c4d35)}
+.iso-house:hover polygon{stroke-width:1.25px}
+.iso-house.selected{filter:drop-shadow(0 4px 4px #0d806c35)}
+.iso-house:focus-visible{outline:none;filter:drop-shadow(0 3px 6px #005d53aa)}
+.iso-house:focus-visible polygon{stroke:#00584c;stroke-width:2.2px}
+.iso-house text{pointer-events:none}
+.iso-selected-tag{pointer-events:none}
+@media (max-width:900px){
+ .map-mode-toolbar{align-items:flex-start}
+ .map-mode-caption{max-width:100%}
+}
+@media (max-width:650px){
+ .map-mode-toolbar{padding:10px 13px}
+ .map-view-switch{width:100%;justify-content:center}
+ .map-mode-btn{padding:8px 10px;flex:1;white-space:normal}
+ .map-inner.isometric-mode{min-width:760px}
+ .map-scene-note{font-size:9px;left:10px;bottom:10px}
+}
