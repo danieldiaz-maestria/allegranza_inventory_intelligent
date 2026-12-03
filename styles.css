@@ -65,3 +65,35 @@ body.public-mode .public-block-outline,body.public-mode .public-block-label{disp
 .modal .password-toggle:hover{color:#0b8b7d;background:#eaf7f4}
 .modal .password-toggle:focus-visible{outline:2px solid #0b9486;outline-offset:1px}
 .modal .password-toggle svg{pointer-events:none}
+
+/* Module: Gestión de reservas | maximum three active reservations per house */
+.reserve-metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:17px}
+.reserve-panel{padding:14px 0 0;margin-bottom:16px}
+.reserve-toolbar{display:flex;gap:13px;align-items:end;flex-wrap:wrap;padding:8px 20px 20px}
+.reserve-toolbar label{display:flex;flex-direction:column;gap:6px;flex:1 1 175px;font-size:12px;color:#526b7f;font-weight:650}
+.reserve-toolbar input,.reserve-toolbar select,#reservationAdvisorSelect{
+ background:white;border:1px solid #d8e5e9;border-radius:9px;
+ padding:11px 12px;min-height:41px;width:100%;color:#203c50
+}
+.reserve-toolbar button{min-height:41px}
+.reservations-table td{vertical-align:middle}
+.reserve-small{display:block;color:#8a9eaa;font-size:10px;margin-top:3px}
+.reservation-row-actions,.reserve-detail-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.reservation-row-actions .btn,.reserve-detail-actions .btn{padding:7px 9px;font-size:11px;white-space:nowrap}
+.reserve-capacity{margin:15px 0;padding:14px;border:1px solid #d6e7e8;background:#f5faf9;border-radius:12px}
+.reserve-capacity>span{color:#527383;font-size:12px}
+.reserve-capacity strong{float:right;color:#087b75;font-size:15px}
+.reserve-capacity small{display:block;color:#738b97;margin-top:8px;font-size:11px}
+.reserve-capacity-track{height:7px;background:#dfeae8;border-radius:100px;overflow:hidden;margin-top:13px}
+.reserve-capacity-track span{display:block;height:100%;background:#13ab91;border-radius:100px;transition:width .15s}
+.reserve-detail-item{padding:11px;margin:8px 0;background:#f6fafb;border:1px solid #e2eaf0;border-radius:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:11px}
+.reserve-detail-item>div:first-child{display:flex;flex-direction:column;gap:5px}
+.reserve-detail-item strong{color:#28485a;font-size:12px}
+.reserve-detail-item small{font-size:11px;color:#7e94a3}
+#reservationAdvisorLabel{display:flex;flex-direction:column;gap:6px}
+#reservationAdvisorLabel.hidden{display:none!important}
+@media(max-width:760px){
+ .reserve-metrics{grid-template-columns:1fr}
+ .reserve-detail-item{display:block}
+ .reserve-detail-actions{margin-top:9px}
+}
