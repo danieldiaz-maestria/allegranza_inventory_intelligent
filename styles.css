@@ -56,3 +56,12 @@ body.public-mode .filter-row label:nth-child(4){display:none}
 .public-block-label{font-size:26px;font-weight:900;fill:rgba(54,113,142,.18);text-anchor:middle;pointer-events:none}
 
 body.public-mode .public-block-outline,body.public-mode .public-block-label{display:none}
+
+/* Show/hide password without changing the form submission behavior. */
+.modal .password-field{position:relative;margin:6px 0 12px}
+.modal .password-field input{display:block;width:100%;min-height:44px;padding:12px 53px 12px 12px;border:1px solid #dae4eb;border-radius:10px;font-size:13px}
+.modal .password-field input:focus{outline:2px solid #0b9486;outline-offset:1px}
+.modal .password-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:42px;height:42px;background:transparent;color:#64798b;border:0;border-radius:8px;cursor:pointer}
+.modal .password-toggle:hover{color:#0b8b7d;background:#eaf7f4}
+.modal .password-toggle:focus-visible{outline:2px solid #0b9486;outline-offset:1px}
+.modal .password-toggle svg{pointer-events:none}
