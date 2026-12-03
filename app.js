@@ -120,7 +120,7 @@ function refreshMap(){
  const svg=ui('planOverlay');
  while(svg.firstChild)svg.firstChild.remove();
  const ns='http://www.w3.org/2000/svg';
- if(publicViewer())renderPublicBlockBoundaries(svg,ns);
+ // Public and commercial views use the same cleaned PDF-derived background.
  for(const h of state.lots){
   const g=document.createElementNS(ns,'g');
   g.setAttribute('class','house-pin '+(!passes(h)?'ignored':'')+(h.id===state.selected?' picked':''));
