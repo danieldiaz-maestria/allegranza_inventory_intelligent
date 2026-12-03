@@ -4,7 +4,7 @@ const API = 'https://kbnxwuznzjeaeocinfeb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_xtmBKV1up_3gR03tcyZiMw_a2LP-TWU';
 const stageColors={1:'#fee487',2:'#c4ee86',3:'#f0aa9c',4:'#a8a8f4'};
 const ui = id => document.getElementById(id);
-const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0};
+const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null};
 const valCOP = number => number == null ? 'Por definir' : '$'+Math.round(Number(number)).toLocaleString('es-CO')+' COP';
 const shortCOP = number => number == null ? 'Sin precio' : '$'+(Number(number)/1e6).toLocaleString('es-CO',{maximumFractionDigits:2})+' M';
 const totalHouses = arr => arr.length;
@@ -17,6 +17,14 @@ function selectedHouse(){return state.lots.find(x=>x.id===state.selected)}
 function stateRole(){return state.profile?.role ?? 'consulta'}
 function editable(){return Boolean(state.session&&state.profile?.active && ['admin','asesor'].includes(stateRole()))}
 function admin(){return Boolean(state.session&&state.profile?.active && stateRole()==='admin')}
+function publicViewer(){return !admin()&&!advisor()}
+function housePrice(h){
+ if(publicViewer()||!h)return null;
+ if(advisor())return h.enabled&&h.price_cop!=null?Number(h.price_cop):null;
+ if(h.status==='vendida'&&h.agreed_price_cop!=null)return Number(h.agreed_price_cop);
+ return getPrice(h.list_no,h.area_m2);
+}
+function houseListLabel(h){return advisor()&&!h.enabled?'No habilitada':h.list_no==null?'Adicional':'Lista '+h.list_no;}
 function advisor(){return Boolean(state.session&&state.profile?.active&&stateRole()==='asesor')}
 function myId(){return state.profile?.user_id||null}
 function agentLabel(id){if(!id)return 'Sin asesor asignado';const p=state.users.find(x=>x.user_id===id);if(p)return p.display_name||p.email||'Asesor sin nombre';if(id===myId())return state.profile?.display_name||'Yo';return 'Otro usuario'}
@@ -26,7 +34,11 @@ function fixLot(h){return {...h,list_no:h.list_no==null?null:Number(h.list_no),a
 async function init(){
  try{const resp=await fetch('./assets/lots.json');if(!resp.ok)throw Error('No fue posible abrir el plano');state.lots=(await resp.json()).map(fixLot);state.prices=[];}
  catch(error){notify(error.message,true);return}
- populateFilters();bind();refresh();await recoverSession();
+ populateFilters();bind();refresh();
+ try{await loadPublic()}catch(e){notify('No fue posible consultar los estados públicos: '+e.message,true)}
+ await recoverSession();
+ state.publicTimer=setInterval(()=>{if(publicViewer())loadPublic().catch(()=>{})},30000);
+
 }
 function populateFilters(){
  for(const block of 'ABCDEFGHI'){const e=document.createElement('option');e.value=block;e.textContent=`Manzana ${block}`;ui('filterBlock').appendChild(e)}
@@ -49,18 +61,18 @@ function bind(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){ui('authModal').classList.add('hidden');ui('actionModal').classList.add('hidden')}});
 }
 function setView(view){
- if(view==='usuarios'&&!admin())return notify('Solo administración puede gestionar usuarios',true);
- if(view==='actividad'&&!admin())return notify('Solo administración puede ver el historial',true);
- if(view==='mis'&&!advisor()&&!admin())return notify('Inicia sesión como asesor',true);
+ if(publicViewer()&&view!=='plano')return notify('Esta sección requiere activación como vendedor o administrador',true);
+ if((view==='usuarios'||view==='actividad'||view==='listas')&&!admin())return notify('Solo administración puede abrir esta sección',true);
+ if(view==='mis'&&!advisor()&&!admin())return notify('Esta sección requiere un vendedor activo',true);
  state.view=view;
  document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.view===view));
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('visible',e.id===view+'View'));
  const meta={
-  plano:['Inventario comercial','Control visual de la disponibilidad, las listas y las etapas del proyecto.'],
+  plano:['Plano de Allegranza','Estado actualizado de las 120 viviendas del proyecto.'],
   listas:['Listas comerciales','Habilitación secuencial por tipología y seguimiento de las ventas.'],
-  catalogo:['Catálogo de viviendas','Consulta los 120 lotes por etapa, área, lista y estado comercial.'],
+  catalogo:['Catálogo de viviendas','Consulta las viviendas por etapa, tipología, lista y estado.'],
   mis:['Mis viviendas','Mis reservas y ventas, actualizadas con la actividad comercial.'],
-  usuarios:['Vendedores y usuarios','Invitaciones, permisos y responsables de cada casa.'],
+  usuarios:['Vendedores y usuarios','Aprueba solicitudes de vendedor y administra sus permisos.'],
   actividad:['Auditoría comercial','Registro de cambios en las ventas, reservas y habilitaciones.']
  };
  ui('viewTitle').textContent=meta[view][0];ui('viewSubtitle').textContent=meta[view][1];
@@ -74,43 +86,66 @@ function setZoom(z){state.zoom=Math.max(1,Math.min(2.2,Math.round(z*10)/10));ui(
 function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||h.block===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function refreshMap(){const svg=ui('planOverlay');while(svg.firstChild)svg.firstChild.remove();const ns='http://www.w3.org/2000/svg';for(const h of state.lots){const g=document.createElementNS(ns,'g');g.setAttribute('class','house-pin '+(!passes(h)?'ignored':'')+(h.id===state.selected?' picked':''));g.setAttribute('transform',`translate(${h.x} ${h.y})`);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',`Casa ${h.id}, ${statusText(h)}`);const circle=document.createElementNS(ns,'circle');circle.setAttribute('r',h.id===state.selected?13:11.5);circle.setAttribute('fill', {disponible:'#12b68b',reservada:'#e7af37',vendida:'#e8535b',bloqueada:'#805e70',no_habilitada:'#8a9bab'}[derivedStatus(h)]);const t=document.createElementNS(ns,'text');t.textContent=h.id.substring(1);g.append(circle,t);const hint=document.createElementNS(ns,'title');hint.textContent=`${h.id} · ${h.area_m2} m² · ${h.list_no==null?'Adicional':'Lista '+h.list_no} · ${statusText(h)}`;g.append(hint);g.onclick=()=>choose(h.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h.id)}};svg.append(g)}}
 function choose(id){state.selected=id;setView('plano');refreshMap();renderDetail();}
-function renderDetail(){const el=ui('detailContent'),h=selectedHouse();ui('detailNumber').textContent=h?.id??'—';if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre uno de los círculos del plano para consultar su precio, lista y estado comercial.</p></div>';return}
- const status=derivedStatus(h),price=h.status==='vendida'&&h.agreed_price_cop?Number(h.agreed_price_cop):getPrice(h.list_no,h.area_m2);
- let html=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2><span class="status-pill ${status}">${statusText(h)}</span><div class="detail-stats"><div class="metric-box"><small>MANZANA</small><b>${escaped(h.block)}</b></div><div class="metric-box"><small>ETAPA</small><b>Etapa ${h.stage}</b></div><div class="metric-box"><small>TIPOLOGÍA</small><b>${h.area_m2} m²</b></div><div class="metric-box"><small>LISTA COMERCIAL</small><b>${h.list_no==null?'Adicional':'Lista '+h.list_no}</b></div></div><div class="price-hero"><span>${h.status==='vendida'?'Valor registrado de venta':'Precio comercial de referencia'}</span><strong>${shortCOP(price)}</strong><div class="price-note">${valCOP(price)}${h.additional?' · Vivienda adicional':''}</div></div><div class="detail-section-title">Evolución de precio por lista</div><div class="price-grid">`;
- for(let l=0;l<7;l++)html+=`<div class="price-list-item ${h.list_no===l?'active':''}"><small>Lista ${l}</small><strong>${shortCOP(getPrice(l,h.area_m2))}</strong></div>`;
- html+=`</div>`;
- if(h.source_marked||h.plan_marked)html+='<p class="mini-caution">Esta vivienda estaba marcada con X en el plano original. Esa marca no se ha interpretado como venta confirmada.</p>';
- if(!state.session)html+='<p class="mini-caution">Inicia sesión para consultar y actualizar el inventario real.</p>';
- else if(!editable())html+='<p class="mini-caution">Tu cuenta está en modo consulta. La administración debe asignarte el perfil de asesor o administrador para modificar viviendas.</p>';
- if(state.remote && (h.status==='reservada'||h.status==='vendida')){
-  html+='<div class="detail-section-title">Responsabilidad comercial</div>';
-  html+='<div class="agent-info"><div><small>Asesor responsable</small><strong>'+escaped(agentLabel(h.agent_id))+'</strong></div>';
-  if(admin())html+='<div><small>Última gestión del estado</small><strong>'+escaped(agentLabel(h.status_set_by))+'</strong><small>'+escaped(showDate(h.status_changed_at))+'</small></div>';
-  html+='</div>';
-  if(admin() && state.users.some(u=>u.role==='asesor'&&u.active)){
-    html+='<div class="agent-assign"><label for="agentAssignment">Asignar o cambiar asesor</label><select id="agentAssignment"><option value="">Seleccionar asesor</option>';
-    for(const p of state.users.filter(p=>p.role==='asesor'&&p.active))
-      html+='<option value="'+escaped(p.user_id)+'"'+(p.user_id===h.agent_id?' selected':'')+'>'+escaped(p.display_name||p.email||p.user_id)+'</option>';
-    html+='</select><button class="btn btn-outline" id="assignAgentButton" type="button">Guardar asesor</button></div>';
-  }
+function renderDetail(){
+ const el=ui('detailContent'),h=selectedHouse();
+ ui('detailNumber').textContent=h?.id??'—';
+ if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre el plano para consultar el estado de una casa.</p></div>';return}
+ const status=derivedStatus(h);
+ if(publicViewer()){
+   el.innerHTML=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
+   <span class="status-pill ${status}">${statusText(h)}</span>
+   <p class="public-only-notice">Vista pública: solo se muestra la ubicación y el estado comercial de las viviendas. Los precios, áreas, listas y responsables están reservados para el personal autorizado.</p>
+   ${state.session?'<p class="mini-caution">Tu cuenta está pendiente de autorización. La administración debe activar tu perfil para ser vendedor.</p>':'<p class="mini-caution">Puedes registrarte y confirmar tu correo. Después, administración podrá activarte como vendedor.</p>'}`;
+   return;
  }
- if(editable() && mayManage(h)){
-  html+='<div class="detail-section-title">Acciones autorizadas</div><div class="detail-actions">';
-  if(admin())html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
-  if(h.enabled&&status!=='vendida'){
-   if(status!=='reservada')html+=`<button class="btn btn-outline" data-act="reservada" data-house="${h.id}">Reservar</button>`;
-   if(status==='reservada')html+=`<button class="btn btn-light" data-act="disponible" data-house="${h.id}">Liberar reserva</button>`;
-   html+=`<button class="btn btn-primary" data-act="vendida" data-house="${h.id}">Confirmar venta</button>`;
-  }
-  if(admin()&&status==='vendida')html+=`<button class="btn btn-danger" data-act="disponible" data-house="${h.id}">Revertir venta</button>`;
-  if(admin()&&status!=='bloqueada')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
-  html+='</div>';
+ const price=housePrice(h);
+ const hiddenPrice=advisor()&&!h.enabled;
+ let html=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
+   <span class="status-pill ${status}">${statusText(h)}</span>
+   <div class="detail-stats">
+    <div class="metric-box"><small>MANZANA</small><b>${escaped(h.block)}</b></div>
+    <div class="metric-box"><small>ETAPA</small><b>Etapa ${h.stage}</b></div>
+    <div class="metric-box"><small>TIPOLOGÍA</small><b>${h.area_m2} m²</b></div>
+    <div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>
+   </div><div class="price-hero">
+    <span>${hiddenPrice?'Precio restringido':h.status==='vendida'&&admin()?'Valor de venta registrado':'Precio comercial'}</span>
+    <strong>${hiddenPrice?'No disponible':shortCOP(price)}</strong>
+    <div class="price-note">${hiddenPrice?'La vivienda todavía no está habilitada para comercialización.':valCOP(price)}</div>
+   </div>`;
+ if(admin()){
+   html+='<div class="detail-section-title">Evolución de precio por lista</div><div class="price-grid">';
+   for(let l=0;l<7;l++)html+=`<div class="price-list-item ${h.list_no===l?'active':''}"><small>Lista ${l}</small><strong>${shortCOP(getPrice(l,h.area_m2))}</strong></div>`;
+   html+='</div>';
+   if(h.source_marked||h.plan_marked)html+='<p class="mini-caution">Esta vivienda estaba marcada en el plano original, pero no se ha considerado venta confirmada.</p>';
+ }
+ if(state.remote&&(h.status==='reservada'||h.status==='vendida')){
+   html+='<div class="detail-section-title">Responsabilidad comercial</div>';
+   const ownAgent=h.agent_id===myId();
+   html+='<div class="agent-info"><div><small>Asesor responsable</small><strong>'+escaped(admin()?agentLabel(h.agent_id):ownAgent?'Tú':'Otro asesor')+'</strong></div>';
+   if(admin())html+='<div><small>Último cambio de estado</small><strong>'+escaped(agentLabel(h.status_set_by))+'</strong><small>'+escaped(showDate(h.status_changed_at))+'</small></div>';
+   html+='</div>';
+   if(admin()&&state.users.some(u=>u.role==='asesor'&&u.active)){
+     html+='<div class="agent-assign"><label for="agentAssignment">Asignar o cambiar asesor</label><select id="agentAssignment"><option value="">Seleccionar asesor</option>';
+     for(const p of state.users.filter(p=>p.role==='asesor'&&p.active))html+='<option value="'+escaped(p.user_id)+'"'+(p.user_id===h.agent_id?' selected':'')+'>'+escaped(p.display_name||p.email||p.user_id)+'</option>';
+     html+='</select><button class="btn btn-outline" id="assignAgentButton" type="button">Guardar asesor</button></div>';
+   }
+ }
+ if(editable()&&mayManage(h)){
+   html+='<div class="detail-section-title">Acciones autorizadas</div><div class="detail-actions">';
+   if(admin())html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
+   if(h.enabled&&status!=='vendida'){
+     if(status!=='reservada')html+=`<button class="btn btn-outline" data-act="reservada" data-house="${h.id}">Reservar</button>`;
+     if(status==='reservada')html+=`<button class="btn btn-light" data-act="disponible" data-house="${h.id}">Liberar reserva</button>`;
+     html+=`<button class="btn btn-primary" data-act="vendida" data-house="${h.id}">Confirmar venta</button>`;
+   }
+   if(admin()&&status==='vendida')html+=`<button class="btn btn-danger" data-act="disponible" data-house="${h.id}">Revertir venta</button>`;
+   if(admin()&&status!=='bloqueada')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
+   html+='</div>';
  }
  el.innerHTML=html;
  el.querySelectorAll('[data-act]').forEach(btn=>btn.addEventListener('click',()=>openAction(btn.dataset.house,btn.dataset.act)));
  const assign=ui('assignAgentButton');
  if(assign)assign.onclick=()=>assignAdvisorToHouse(h.id,ui('agentAssignment').value);
-
 }
 function renderKPIs(){const all=state.lots;const nums={disponible:0,reservada:0,vendida:0};for(let h of all){let s=derivedStatus(h);if(nums[s]!=null)nums[s]++}ui('kpiTotal').textContent=all.length;ui('kpiAvailable').textContent=nums.disponible;ui('kpiReserved').textContent=nums.reservada;ui('kpiSold').textContent=nums.vendida;ui('kpiSoldFoot').textContent=nums.vendida?((nums.vendida/all.length)*100).toFixed(1).replace('.',',')+' % de las 120 viviendas':'Sin ventas confirmadas registradas';}
 function renderCohorts(){const grid=ui('cohortGrid');grid.replaceChildren();for(const area of [104,108,110,113]){
