@@ -198,7 +198,7 @@ function renderUsers(){
   const nVend=owned.filter(h=>h.status==='vendida').length;
   const self=p.user_id===myId();
   const verified=p.email_verified===true;
-  const pending=verified&&!(p.active&&p.role==='asesor')&&!self;
+  const pending=verified&&p.role==='consulta'&&!self;
   const stateName=verified?(p.active?'Activo':'Pendiente de aprobación'):'Correo sin verificar';
   item.innerHTML=`<div class="user-identity"><strong>${escaped(p.display_name||p.email||'Usuario')}</strong>
     <small>${escaped(p.email||'')} · ${nReserv} reservas · ${nVend} ventas</small>
