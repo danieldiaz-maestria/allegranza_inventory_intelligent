@@ -265,17 +265,66 @@ function renderCatalog(){
 }
 function renderMine(){
  const root=ui('myHousesBody');root.replaceChildren();
- const list=state.lots.filter(h=>(h.status==='reservada'||h.status==='vendida')&&h.agent_id===myId());
- ui('myReserved').textContent=list.filter(h=>h.status==='reservada').length;
- ui('mySold').textContent=list.filter(h=>h.status==='vendida').length;
- const filtered=list.filter(h=>!ui('myStatus').value||h.status===ui('myStatus').value).sort((a,b)=>new Date(b.status_changed_at||0)-new Date(a.status_changed_at||0));
- for(const h of filtered){
-  const row=document.createElement('tr');
-  const price=housePrice(h);
-  row.innerHTML=`<td><strong>${escaped(h.id)}</strong></td><td>Manzana ${escaped(h.block)}</td><td>${h.area_m2} m²</td><td>${escaped(houseListLabel(h))}</td><td>${advisor()&&!h.enabled?'Restringido':shortCOP(price)}</td><td><span class="status-pill ${h.status}">${statusText(h)}</span></td><td>${escaped(showDate(h.status_changed_at))}</td>`;
-  row.onclick=()=>choose(h.id);root.appendChild(row);
+ const id=myId();
+ const ownReserved=state.reservations.filter(r=>r.status==='activa'&&r.advisor_id===id);
+ const soldHouses=state.lots.filter(h=>h.status==='vendida'&&h.agent_id===id);
+ ui('myReserved').textContent=ownReserved.length;
+ ui('mySold').textContent=soldHouses.length;
+ const entries=[
+  ...ownReserved.map(r=>({house:state.lots.find(h=>h.id===r.house_id),status:'reservada',date:r.created_at,reservation:r})),
+  ...soldHouses.map(h=>({house:h,status:'vendida',date:h.sold_at||h.status_changed_at}))
+ ].filter(x=>x.house).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+ for(const e of entries){
+  if(ui('myStatus').value&&ui('myStatus').value!==e.status)continue;
+  const h=e.house,row=document.createElement('tr'),price=housePrice(h);
+  row.innerHTML=`<td><strong>${escaped(h.id)}</strong></td><td>Manzana ${escaped(h.block)}</td><td>${h.area_m2} m²</td><td>${escaped(houseListLabel(h))}</td><td>${advisor()&&!h.enabled?'Restringido':shortCOP(price)}</td><td><span class="status-pill ${e.status}">${e.status==='reservada'?'Reservada · '+reservationCount(h)+'/3':'Vendida'}</span></td><td>${escaped(showDate(e.date))}</td>`;
+  row.onclick=()=>{setView('plano');choose(h.id)};
+  root.appendChild(row);
  }
- if(!root.children.length)root.innerHTML='<tr><td colspan="7">Aún no tienes viviendas asignadas con ese estado.</td></tr>';
+ if(!root.children.length)root.innerHTML='<tr><td colspan="7">No tienes viviendas asignadas con ese estado.</td></tr>';
+}
+function renderReservations(){
+ const body=ui('reservationsBody');if(!body)return;
+ body.replaceChildren();
+ if(!admin()){body.innerHTML='<tr><td colspan="6">Solo administración puede consultar esta sección.</td></tr>';return;}
+ const active=state.reservations.filter(r=>r.status==='activa');
+ const countByHouse=new Map();
+ for(const r of active)countByHouse.set(r.house_id,(countByHouse.get(r.house_id)||0)+1);
+ ui('reserveActive').textContent=active.length;
+ ui('reserveHouses').textContent=countByHouse.size;
+ ui('reserveFull').textContent=[...countByHouse.values()].filter(n=>n>=3).length;
+ const sellers=ui('reserveFilterSeller'),prior=sellers.value;
+ sellers.replaceChildren();
+ const first=document.createElement('option');first.value='';first.textContent='Todos los vendedores';sellers.appendChild(first);
+ for(const p of state.users.filter(p=>p.role==='asesor').sort((a,b)=>(a.display_name||a.email||'').localeCompare(b.display_name||b.email||''))){
+  const opt=document.createElement('option');opt.value=p.user_id;opt.textContent=p.display_name||p.email||p.user_id;sellers.appendChild(opt);
+ }
+ sellers.value=prior;
+ const house=ui('reserveFilterHouse').value.trim().toUpperCase(),advisorId=sellers.value;
+ const filter=ui('reserveFilterStatus').value;
+ const items=state.reservations.filter(r=>(!house||r.house_id.toUpperCase().includes(house))&&
+  (!advisorId||r.advisor_id===advisorId)&&
+  (filter==='todas'||r.status===filter));
+ for(const r of items){
+  const tr=document.createElement('tr'),count=countByHouse.get(r.house_id)||0;
+  const color=r.status==='activa'?'reservada':r.status==='convertida'?'vendida':'no_habilitada';
+  const statusNames={activa:'Activa',liberada:'Liberada',convertida:'Convertida en venta',cancelada_venta:'Cerrada por venta'};
+  const actions=r.status==='activa'?
+    `<button type="button" class="btn btn-outline" data-res-action="release-reservation">Liberar</button>
+       <button type="button" class="btn btn-outline" data-res-action="reassign-reservation">Reasignar</button>
+       <button type="button" class="btn btn-primary" data-res-action="sell-reservation">Confirmar venta</button>`:'';
+  tr.innerHTML=`<td><strong>${escaped(r.house_id)}</strong><small class="reserve-small">${count}/3 activas</small></td>
+   <td>${escaped(sellerName(r.advisor_id))}</td>
+   <td><span class="status-pill ${color}">${escaped(statusNames[r.status]||r.status)}</span></td>
+   <td>#${r.id}</td><td>${escaped(showDate(r.created_at))}</td>
+   <td><div class="reservation-row-actions"><button type="button" class="btn btn-outline" data-res-action="view">Ver casa</button>${actions}</div></td>`;
+  tr.querySelectorAll('button[data-res-action]').forEach(button=>button.onclick=()=>{
+   const act=button.dataset.resAction;
+   if(act==='view'){setView('plano');choose(r.house_id)}else openAction('res:'+r.id,act);
+  });
+  body.appendChild(tr);
+ }
+ if(!body.children.length)body.innerHTML='<tr><td colspan="6">No hay reservas que coincidan con el filtro.</td></tr>';
 }
 function renderUsers(){
  const root=ui('usersList');root.replaceChildren();
@@ -283,9 +332,8 @@ function renderUsers(){
  if(!state.users.length){root.textContent='No hay cuentas registradas.';return;}
  for(const p of state.users){
   const item=document.createElement('div');item.className='user-item';
-  const owned=state.lots.filter(h=>h.agent_id===p.user_id);
-  const nReserv=owned.filter(h=>h.status==='reservada').length;
-  const nVend=owned.filter(h=>h.status==='vendida').length;
+  const nReserv=state.reservations.filter(r=>r.advisor_id===p.user_id&&r.status==='activa').length;
+  const nVend=state.lots.filter(h=>h.status==='vendida'&&h.agent_id===p.user_id).length;
   const self=p.user_id===myId();
   const verified=p.email_verified===true;
   const pending=verified&&p.role==='consulta'&&!self;
