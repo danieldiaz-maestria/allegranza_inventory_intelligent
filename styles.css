@@ -286,7 +286,7 @@ html{min-width:320px}
   .kpi{padding:13px 14px;min-height:100px}
   .kpi-value{font-size:29px}
   .map-panel,.detail-panel{min-width:0}
-  .map-wrap{min-height:330px;max-height:60dvh;overscroll-behavior:contain}
+  .map-wrap{min-height:330px;max-height:60dvh;overscroll-behavior-x:contain;overscroll-behavior-y:auto}
   .map-wrap .map-inner{touch-action:pan-x pan-y}
   .map-heading{flex-wrap:wrap}
   .map-heading .heading-end{flex-wrap:wrap}
@@ -331,7 +331,7 @@ html{min-width:320px}
 
 /* Mobile masterplan: compact viewport, selection summary and correct viewport-based zoom. */
 .map-viewport{position:relative;min-width:0}
-.map-wrap{overscroll-behavior:contain}
+.map-wrap{overscroll-behavior-x:contain;overscroll-behavior-y:auto}
 .map-inner,.map-inner.isometric-mode{min-width:0!important;transition:width .16s ease}
 .map-zoom-float{
  position:absolute;top:13px;right:13px;z-index:12;
@@ -433,4 +433,16 @@ html{min-width:320px}
 @media(max-width:700px){
   #planoView:not(.details-expanded) #houseDetailPanel{display:none}
   #planoView.details-expanded #houseDetailPanel{display:block;margin-top:7px}
+}
+
+/* Let vertical finger swipes continue into document scrolling when the map reaches
+   its top/bottom edge. Horizontal swipes still pan the housing map. */
+@media(max-width:700px){
+  #mapWrap{
+    overscroll-behavior-x:contain;
+    overscroll-behavior-y:auto;
+    touch-action:pan-x pan-y;
+    -webkit-overflow-scrolling:touch;
+  }
+  #mapInner,#planOverlay{touch-action:pan-x pan-y}
 }
