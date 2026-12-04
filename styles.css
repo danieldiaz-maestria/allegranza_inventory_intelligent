@@ -416,3 +416,14 @@ html{min-width:320px}
  .quick-price-box>strong{font-size:13px}
  .quick-details-btn{min-width:78px;padding:8px}
 }
+
+/* Horizontal masterplan SVG geometry: viewport width / height follows rotated lot bounds. */
+.map-inner.isometric-mode{aspect-ratio:3.5 / 1;position:relative;background:#e5efe9}
+.map-inner.isometric-mode #planImage{display:none!important}
+.map-inner.isometric-mode #planOverlay{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.map-inner:not(.isometric-mode) #planImage{display:block}
+.map-inner:not(.isometric-mode){aspect-ratio:auto}
+@media(max-width:700px){
+  .map-wrap{background:#e5efe9}
+  .map-inner.isometric-mode{margin:0}
+}
