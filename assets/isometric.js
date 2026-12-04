@@ -4,7 +4,29 @@
 (function(){
  'use strict';
  const NS='http://www.w3.org/2000/svg';
- const AREA={x:320,y:170,width:1020,height:755};
+ // The actual printed masterplan has a ~36° diagonal main row (A40→A01).
+ // Rotate ONLY the presentation coordinates so that the same 120 lots form
+ // a horizontal, wider-than-tall masterplan. Never mutate inventory geometry.
+ function horizontalLayout(lots){
+   const first=lots.find(h=>h.id==='A40'),last=lots.find(h=>h.id==='A01');
+   const radians=first&&last?Math.atan2(last.y-first.y,last.x-first.x):0;
+   const centerX=lots.reduce((sum,h)=>sum+h.x,0)/Math.max(1,lots.length);
+   const centerY=lots.reduce((sum,h)=>sum+h.y,0)/Math.max(1,lots.length);
+   const cos=Math.cos(radians),sin=Math.sin(radians);
+   const projected=lots.map(h=>{
+     const dx=h.x-centerX,dy=h.y-centerY;
+     return {...h,x:centerX+dx*cos+dy*sin,y:centerY-dx*sin+dy*cos};
+   });
+   const xs=projected.map(h=>h.x),ys=projected.map(h=>h.y);
+   const minX=Math.min(...xs),minY=Math.min(...ys);
+   const maxX=Math.max(...xs),maxY=Math.max(...ys);
+   const bounds={
+     x:minX-55,y:minY-64,
+     width:(maxX-minX)+110,
+     height:(maxY-minY)+128
+   };
+   return {lots:projected,bounds};
+ }
  const COLOR={
    disponible:{roof:'#159980',roofLight:'#54d9b7',left:'#e9f7f0',right:'#bad9cc',accent:'#06735f'},
    reservada:{roof:'#d6a036',roofLight:'#ffce67',left:'#fff1d3',right:'#efd59a',accent:'#9b6a14'},
@@ -49,10 +71,10 @@
    defs.append(road);
    svg.append(defs);
  }
- function addGround(svg,lots){
+ function addGround(svg,lots,bounds){
    initDefs(svg);
-   svg.append(el('rect',{x:AREA.x,y:AREA.y,width:AREA.width,height:AREA.height,fill:'url(#isoGround)'}));
-   svg.append(el('rect',{x:AREA.x,y:AREA.y,width:AREA.width,height:AREA.height,fill:'url(#isoGrid)'}));
+   svg.append(el('rect',{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,fill:'url(#isoGround)'}));
+   svg.append(el('rect',{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,fill:'url(#isoGrid)'}));
    const backdrop=el('g',{'aria-hidden':'true'});
    // Neutral plot elevations preserve real spatial grouping without inventing roads or amenities.
    for(const block of 'ABCDEFGHI'){
@@ -122,11 +144,16 @@
    svg.append(g);
  }
  function render(svg,options){
-   if(!svg||!Array.isArray(options.lots))return;
-   svg.setAttribute('viewBox',AREA.x+' '+AREA.y+' '+AREA.width+' '+AREA.height);
-   addGround(svg,options.lots);
-   // Back-to-front order preserves a believable raised roof overlap.
-   for(const h of [...options.lots].sort((a,b)=>(a.y-b.y)||(a.x-b.x))){
+   if(!svg||!Array.isArray(options.lots)||!options.lots.length)return;
+   const scene=horizontalLayout(options.lots);
+   const bounds=scene.bounds;
+   svg.setAttribute('viewBox',bounds.x+' '+bounds.y+' '+bounds.width+' '+bounds.height);
+   if(svg.parentElement?.style){
+     svg.parentElement.style.aspectRatio=bounds.width+' / '+bounds.height;
+   }
+   addGround(svg,scene.lots,bounds);
+   // Back-to-front order preserves correct roof overlap in horizontal layout.
+   for(const h of [...scene.lots].sort((a,b)=>(a.y-b.y)||(a.x-b.x))){
      if(!Number.isFinite(h.x)||!Number.isFinite(h.y))continue;
      building(svg,h,options);
    }
