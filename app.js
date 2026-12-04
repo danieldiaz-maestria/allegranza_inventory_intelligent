@@ -24,7 +24,7 @@ function housePrice(h){
  if(h.status==='vendida'&&h.agreed_price_cop!=null)return Number(h.agreed_price_cop);
  return getPrice(h.list_no,h.area_m2);
 }
-function houseListLabel(h){return advisor()&&!h.enabled?'No habilitada':h.list_no==null?'Adicional':'Lista '+h.list_no;}
+function houseListLabel(h){return !admin()?'':h.list_no==null?'Adicional':'Lista '+h.list_no;}
 function advisor(){return Boolean(state.session&&state.profile?.active&&stateRole()==='asesor')}
 function myId(){return state.profile?.user_id||null}
 function agentLabel(id){if(!id)return 'Sin asesor asignado';const p=state.users.find(x=>x.user_id===id);if(p)return p.display_name||p.email||'Asesor sin nombre';if(id===myId())return state.profile?.display_name||'Yo';return 'Otro usuario'}
@@ -102,8 +102,21 @@ async function init(){
 }
 function populateFilters(){
  for(const block of 'ABCDEFGHI'){const e=document.createElement('option');e.value=block;e.textContent=`Manzana ${block}`;ui('filterBlock').appendChild(e)}
- for(let l=0;l<7;l++){const e=document.createElement('option');e.value=String(l);e.textContent='Lista '+l;ui('filterList').appendChild(e)}
- const x=document.createElement('option');x.value='adicional';x.textContent='13 adicionales';ui('filterList').appendChild(x);
+}
+// The filter options themselves are provisioned only for the administrator.
+function syncListFilter(){
+ const select=ui('filterList'),adminView=admin();
+ ui('listFilterField').classList.toggle('hidden',!adminView);
+ ui('catalogListHead').classList.toggle('hidden',!adminView);
+ ui('myListHead').classList.toggle('hidden',!adminView);
+ if(!adminView){
+  select.replaceChildren(new Option('Todas',''));
+  return;
+ }
+ if(select.options.length>1)return;
+ select.replaceChildren(new Option('Todas',''));
+ for(let n=0;n<7;n++)select.add(new Option('Lista '+n,String(n)));
+ select.add(new Option('13 adicionales','adicional'));
 }
 function bind(){
  document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>{closeNavigation(false);setView(e.dataset.view)}));
@@ -172,7 +185,7 @@ function setView(view){
  const meta={
   plano:['Plano de Allegranza','Estado actualizado de las 120 viviendas del proyecto.'],
   listas:['Listas comerciales','Habilitación secuencial por tipología y seguimiento de las ventas.'],
-  catalogo:['Catálogo de viviendas','Consulta las viviendas por etapa, tipología, lista y estado.'],
+  catalogo:['Catálogo de viviendas',admin()?'Consulta las viviendas por etapa, tipología, lista y estado.':'Consulta las viviendas por etapa, tipología y estado.'],
   mis:['Mis viviendas','Mis reservas y ventas, actualizadas con la actividad comercial.'],
   usuarios:['Vendedores y usuarios','Aprueba solicitudes de vendedor y administra sus permisos.'],
   reservas:['Gestión de reservas','Reservas simultáneas, vendedores responsables y control de cupos (máximo 3 por casa).'],
@@ -244,7 +257,7 @@ function setMapMode(mode){
  refreshMap();
  setZoom(state.zoom,false);
 }
-function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||(h.block||h.id?.charAt(0))===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
+function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||(h.block||h.id?.charAt(0))===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!admin()||!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function publicBlockHull(points){
  const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
  const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
@@ -312,7 +325,9 @@ function refreshMap(){
   t.textContent=h.id.substring(1);
   g.append(circle,t);
   const hint=document.createElementNS(ns,'title');
-  hint.textContent=publicViewer()?`${h.id} · ${statusText(h)}`:`${h.id} · ${h.area_m2} m² · ${houseListLabel(h)} · ${statusText(h)}`;
+  hint.textContent=publicViewer()?`${h.id} · ${statusText(h)}`:
+  admin()?`${h.id} · ${h.area_m2} m² · ${houseListLabel(h)} · ${statusText(h)}`:
+  `${h.id} · ${h.area_m2} m² · ${statusText(h)}`;
   g.append(hint);
   g.onclick=()=>choose(h.id);
   g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h.id)}};
@@ -378,7 +393,7 @@ function renderDetail(){
    <div class="metric-box"><small>MANZANA</small><b>${escaped(h.block)}</b></div>
    <div class="metric-box"><small>ETAPA</small><b>Etapa ${h.stage}</b></div>
    <div class="metric-box"><small>TIPOLOGÍA</small><b>${h.area_m2} m²</b></div>
-   <div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>
+   ${admin()?`<div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>`:''}
  </div>
  <div class="price-hero">
   <span>${hiddenPrice?'Precio restringido':'Precio comercial'}</span>
@@ -459,17 +474,17 @@ function renderCohorts(){const grid=ui('cohortGrid');grid.replaceChildren();for(
 }}
 function renderCatalog(){
  const body=ui('inventoryBody');body.replaceChildren();
- if(publicViewer()){body.innerHTML='<tr><td colspan="7">El inventario comercial requiere activación como vendedor.</td></tr>';return;}
+ if(publicViewer()){body.innerHTML='<tr><td colspan="5">El inventario comercial requiere activación como vendedor.</td></tr>';return;}
  const search=ui('tableSearch').value.trim().toUpperCase(),status=ui('tableStatus').value;
  ui('agentColumnHead').classList.toggle('hidden',!admin());
  for(const h of state.lots.filter(h=>(!search||h.id.includes(search))&&(!status||derivedStatus(h)===status))){
   const row=document.createElement('tr');
   const displayPrice=housePrice(h);
   const priceLabel=advisor()&&!h.enabled?'Restringido':shortCOP(displayPrice);
-  row.innerHTML=`<td>${escaped(h.id)}</td><td>Etapa ${h.stage}</td><td>${h.area_m2} m²</td><td>${escaped(houseListLabel(h))}</td><td>${priceLabel}</td><td><span class="status-pill ${derivedStatus(h)}">${statusText(h)}</span></td>${admin()?'<td>'+escaped(agentLabel(h.agent_id))+'</td>':''}`;
+  row.innerHTML=`<td>${escaped(h.id)}</td><td>Etapa ${h.stage}</td><td>${h.area_m2} m²</td>${admin()?'<td>'+escaped(houseListLabel(h))+'</td>':''}<td>${priceLabel}</td><td><span class="status-pill ${derivedStatus(h)}">${statusText(h)}</span></td>${admin()?'<td>'+escaped(agentLabel(h.agent_id))+'</td>':''}`;
   row.onclick=()=>choose(h.id);body.appendChild(row);
  }
- if(!body.children.length)body.innerHTML='<tr><td colspan="'+(admin()?7:6)+'">Sin viviendas que coincidan con el filtro.</td></tr>';
+ if(!body.children.length)body.innerHTML='<tr><td colspan="'+(admin()?7:5)+'">Sin viviendas que coincidan con el filtro.</td></tr>';
 }
 function renderMine(){
  const root=ui('myHousesBody');root.replaceChildren();
@@ -485,11 +500,11 @@ function renderMine(){
  for(const e of entries){
   if(ui('myStatus').value&&ui('myStatus').value!==e.status)continue;
   const h=e.house,row=document.createElement('tr'),price=housePrice(h);
-  row.innerHTML=`<td><strong>${escaped(h.id)}</strong></td><td>Manzana ${escaped(h.block)}</td><td>${h.area_m2} m²</td><td>${escaped(houseListLabel(h))}</td><td>${advisor()&&!h.enabled?'Restringido':shortCOP(price)}</td><td><span class="status-pill ${e.status}">${e.status==='reservada'?'Reservada · '+reservationCount(h)+'/3':'Vendida'}</span></td><td>${escaped(showDate(e.date))}</td>`;
+  row.innerHTML=`<td><strong>${escaped(h.id)}</strong></td><td>Manzana ${escaped(h.block)}</td><td>${h.area_m2} m²</td>${admin()?'<td>'+escaped(houseListLabel(h))+'</td>':''}<td>${advisor()&&!h.enabled?'Restringido':shortCOP(price)}</td><td><span class="status-pill ${e.status}">${e.status==='reservada'?'Reservada · '+reservationCount(h)+'/3':'Vendida'}</span></td><td>${escaped(showDate(e.date))}</td>`;
   row.onclick=()=>{setView('plano');choose(h.id)};
   root.appendChild(row);
  }
- if(!root.children.length)root.innerHTML='<tr><td colspan="7">No tienes viviendas asignadas con ese estado.</td></tr>';
+ if(!root.children.length)root.innerHTML='<tr><td colspan="'+(admin()?7:6)+'">No tienes viviendas asignadas con ese estado.</td></tr>';
 }
 function renderReservations(){
  const body=ui('reservationsBody');if(!body)return;
@@ -681,6 +696,9 @@ async function loadRemote(){
 function setSessionUI(){
  const logged=Boolean(state.session),publicMode=publicViewer();
  document.body.classList.toggle('public-mode',publicMode);
+ syncListFilter();
+ // Avoid retaining list-based filters when changing from admin to seller/public.
+ if(!admin())ui('filterList').value='';
  ui('authButton').classList.toggle('hidden',logged);
  ui('logoutButton').classList.toggle('hidden',!logged);
  ui('headerAuthButton').classList.toggle('hidden',logged);
