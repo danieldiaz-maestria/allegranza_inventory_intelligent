@@ -1,0 +1,157 @@
+// Browser-level responsive smoke tests. Real credentials and production data are never used.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {spawn}=require('node:child_process');
+const {chromium}=require('playwright');
+const PORT=8765;
+const ROOT='http://127.0.0.1:'+PORT;
+const USER_ID='00000000-0000-4000-8000-000000000111';
+const houses=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
+const session={
+ access_token:'test-access-token',refresh_token:'test-refresh-token',
+ token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600
+};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitServer(){
+ for(let attempt=0;attempt<40;attempt++){
+  try{const r=await fetch(ROOT+'/');if(r.ok)return;}catch{}
+  await sleep(150);
+ }
+ throw Error('The local test server did not start');
+}
+function mockApi(context,role='consulta'){
+ const profile={user_id:USER_ID,role,active:role!=='consulta',
+  display_name:'Usuario de prueba',email:'prueba@example.invalid',email_verified:true};
+ return context.route('https://kbnxwuznzjeaeocinfeb.supabase.co/**', async route=>{
+  const u=new URL(route.request().url());
+  let payload=[];
+  if(u.pathname.endsWith('/rpc/allegranza_public_snapshot')){
+   payload=houses.map((h,i)=>({id:h.id,status:i<15?'disponible':'no_habilitada'}));
+  }else if(u.pathname.includes('/auth/v1/token')){
+   payload=session;
+  }else if(u.pathname.includes('/auth/v1/user')){
+   payload={id:USER_ID,email:'prueba@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
+  }else if(u.pathname.includes('/rpc/allegranza_advisor_snapshot')){
+   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:110,list_no:i<15?0:1,
+      enabled:i<15,status:i<15?'disponible':'pendiente',reservation_count:0,
+      price_cop:i<15?420000000:null}));
+  }else if(u.pathname.endsWith('/allegranza_houses')){
+   payload=houses.map((h,i)=>({...h,block:h.id[0],unit_no:i+1,stage:1,
+      area_m2:110,list_no:i<15?0:1,additional:false,plan_marked:false,
+      enabled:i<15,status:i<15?'disponible':'pendiente'}));
+  }else if(u.pathname.endsWith('/allegranza_profiles')){
+   payload=[profile];
+  }else if(u.pathname.endsWith('/allegranza_prices')){
+   payload=[{list_no:0,area_m2:110,price_cop:420000000}];
+  }else if(u.pathname.endsWith('/allegranza_settings')){
+   payload=[{key:'additional_price_cop',value_numeric:435000000}];
+  }
+  await route.fulfill({status:200,contentType:'application/json',
+    headers:{'access-control-allow-origin':'*'},
+    body:JSON.stringify(payload)});
+ });
+}
+async function assertVisible(locator,message){
+ assert.equal(await locator.isVisible(),true,message);
+}
+async function assertHidden(locator,message){
+ assert.equal(await locator.isVisible(),false,message);
+}
+async function assertNoPageOverflow(page,width){
+ const amount=await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth));
+ assert.ok(amount<=2,'Unexpected document-level horizontal overflow at '+width+' px: '+amount);
+}
+async function publicViewport(browser,width){
+ const context=await browser.newContext({viewport:{width,height:800},deviceScaleFactor:1});
+ await mockApi(context);
+ const page=await context.newPage();
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ try{
+  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
+  await assertVisible(page.locator('#headerAuthButton'),width+': top sign-in must always be visible');
+  await assertHidden(page.locator('#headerLogoutButton'),width+': logged-out sign-out must be hidden');
+  await assertNoPageOverflow(page,width);
+  if(width>=1100){
+   await assertVisible(page.locator('#sidebar'),width+': desktop sidebar must be visible');
+   await assertVisible(page.locator('#authButton'),width+': desktop sidebar sign-in must be visible');
+   await assertHidden(page.locator('#menuToggle'),width+': desktop menu trigger must be hidden');
+  }else{
+   await assertVisible(page.locator('#menuToggle'),width+': drawer trigger must be visible');
+   await assertHidden(page.locator('#sidebar'),width+': drawer must start closed');
+   await page.click('#menuToggle');
+   await assertVisible(page.locator('#sidebar'),width+': drawer must open');
+   await assertVisible(page.locator('#authButton'),width+': drawer sign-in must be visible');
+   assert.equal(await page.locator('#menuToggle').getAttribute('aria-expanded'),'true');
+   await page.keyboard.press('Escape');
+   await assertHidden(page.locator('#sidebar'),width+': Escape must close the drawer');
+   assert.equal(await page.locator('#menuToggle').getAttribute('aria-expanded'),'false');
+   assert.equal(await page.evaluate(()=>document.activeElement?.id),'menuToggle',
+     width+': focus must return to menu trigger');
+   await page.click('#menuToggle');
+   await page.click('#authButton');
+   await assertHidden(page.locator('#sidebar'),width+': navigating to login must close the drawer');
+   await assertVisible(page.locator('#authModal'),width+': sign-in dialog must open');
+   await page.keyboard.press('Escape');
+  }
+  await page.click('#headerAuthButton');
+  await assertVisible(page.locator('#authModal'),width+': header sign-in must open');
+  // A mocked login verifies the client controls without touching production auth.
+  if(width===1024||width===390){
+   await page.locator('#authEmail').fill('prueba@example.invalid');
+   await page.locator('#authPassword').fill('example-password');
+   await page.locator('#authSubmit').click();
+   await page.waitForFunction(()=>!document.getElementById('headerLogoutButton').classList.contains('hidden'),{timeout:12000});
+   await assertVisible(page.locator('#headerLogoutButton'),width+': logout must be available after login');
+   await page.locator('#headerLogoutButton').click();
+   await page.waitForFunction(()=>!document.getElementById('headerAuthButton').classList.contains('hidden'),{timeout:12000});
+   await assertVisible(page.locator('#headerAuthButton'),width+': login must return after logout');
+  }
+  if(width===1440||width===1024||width===390){
+   fs.mkdirSync('artifacts/responsive',{recursive:true});
+   await page.screenshot({path:'artifacts/responsive/public-'+width+'.png',fullPage:true});
+  }
+  assert.deepEqual(errors,[],width+': JavaScript errors');
+  console.log('PASS public '+width+'px: navigation, session and no overflow');
+ }finally{await context.close()}
+}
+async function adminViewport(browser){
+ const context=await browser.newContext({viewport:{width:900,height:800}});
+ await mockApi(context,'admin');
+ await context.addInitScript(value=>localStorage.setItem('allegranza_public_session_v1',JSON.stringify(value)),session);
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ try{
+  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
+  await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
+  await page.click('#menuToggle');
+  await assertVisible(page.locator('[data-view="reservas"]'),'Admin reservations in drawer');
+  await assertVisible(page.locator('#logoutButton'),'Admin sign-out in drawer');
+  await page.click('[data-view="reservas"]');
+  await assertVisible(page.locator('#reservasView'),'Admin navigation must open reservations');
+  await assertHidden(page.locator('#sidebar'),'Navigating must close the drawer');
+  fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.screenshot({path:'artifacts/responsive/admin-900.png',fullPage:true});
+  assert.deepEqual(errors,[],'Admin JavaScript errors');
+  console.log('PASS admin 900px: role menu, reservations and logout');
+ }finally{await context.close()}
+}
+async function main(){
+ const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
+ let browser;
+ try{
+  await waitServer();
+  browser=await chromium.launch({headless:true});
+  for(const width of [1920,1440,1200,1100,1099,1024,900,768,540,390,320]){
+   await publicViewport(browser,width);
+  }
+  await adminViewport(browser);
+  console.log('PASS responsive suite: all 12 browser scenarios');
+ }finally{
+  if(browser)await browser.close();
+  server.kill('SIGTERM');
+ }
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
