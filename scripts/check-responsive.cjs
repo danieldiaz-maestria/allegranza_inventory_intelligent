@@ -203,6 +203,83 @@ async function adminViewport(browser){
   console.log('PASS admin 900px: role menu, reservations and logout');
  }finally{await context.close()}
 }
+async function fingerSwipe(page,x,y,dx,dy){
+ const client=await page.context().newCDPSession(page);
+ try{
+  const point=(cx,cy)=>[{x:Math.round(cx),y:Math.round(cy),id:1}];
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:point(x,y)});
+  for(let i=1;i<=12;i++){
+   await client.send('Input.dispatchTouchEvent',{
+    type:'touchMove',
+    touchPoints:point(x+dx*i/12,y+dy*i/12)
+   });
+   await sleep(16);
+  }
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ }finally{await client.detach()}
+ await page.waitForTimeout(400);
+}
+async function mobileScrollChaining(browser){
+ const context=await browser.newContext({
+  viewport:{width:390,height:760},deviceScaleFactor:1,
+  isMobile:true,hasTouch:true
+ });
+ await mockApi(context);
+ const page=await context.newPage();
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
+  for(const [mode,selector] of [['isometric','#modeIso'],['original','#modePlan']]){
+   await page.locator(selector).click();
+   const box=page.locator('#mapWrap');
+   await box.scrollIntoViewIfNeeded();
+   const bounds=await box.boundingBox();
+   assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<760,'Map must be visible for touch test');
+   const x=bounds.x+bounds.width*0.30,y=bounds.y+bounds.height*0.62;
+   const before=await page.evaluate(()=>{
+    const e=document.querySelector('#mapWrap');
+    e.scrollTop=e.scrollHeight;
+    return {
+     scrollY:window.scrollY,
+     maxPageScroll:document.documentElement.scrollHeight-innerHeight,
+     overscrollY:getComputedStyle(e).overscrollBehaviorY,
+     touchAction:getComputedStyle(e).touchAction
+    };
+   });
+   assert.equal(before.overscrollY,'auto',mode+': vertical scroll must chain naturally');
+   assert.ok(before.maxPageScroll-before.scrollY>70,mode+': space needed to test scrolling page');
+   await fingerSwipe(page,x,y,0,-175);
+   const after=await page.evaluate(()=>window.scrollY);
+   assert.ok(after>before.scrollY+25,
+    mode+': finger swipe at bottom of map must continue scrolling page, before='+before.scrollY+' after='+after);
+   // Swipe down from the top edge to travel back up the page.
+   await page.evaluate(()=>{
+    const e=document.querySelector('#mapWrap');
+    e.scrollTop=0;
+   });
+   const rect=await box.boundingBox();
+   await fingerSwipe(page,rect.x+rect.width*.30,Math.min(690,rect.y+rect.height*.36),0,165);
+   const afterDown=await page.evaluate(()=>window.scrollY);
+   assert.ok(afterDown<after-25,mode+': finger swipe at top of map must scroll page upward');
+   console.log('PASS touch '+mode+': scroll escapes both edges of map to page');
+  }
+  // Horizontal gesture must still pan the map rather than push the document.
+  await page.locator('#modeIso').click();
+  await page.locator('#mapWrap').scrollIntoViewIfNeeded();
+  const b=await page.locator('#mapWrap').boundingBox();
+  const beforeX=await page.evaluate(()=>{
+   const el=document.getElementById('mapWrap');el.scrollLeft=0;return el.scrollLeft;
+  });
+  await fingerSwipe(page,b.x+b.width*.75,b.y+b.height*.48,-145,0);
+  const afterX=await page.locator('#mapWrap').evaluate(el=>el.scrollLeft);
+  assert.ok(afterX>beforeX+40,'Horizontal touch drag must still pan the housing map');
+  assert.deepEqual(errors,[],'Touch scroll browser errors');
+  console.log('PASS touch: horizontal map panning preserved');
+ }finally{await context.close()}
+}
+
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
@@ -213,7 +290,8 @@ async function main(){
    await publicViewport(browser,width);
   }
   await adminViewport(browser);
-  console.log('PASS responsive suite: all 12 browser scenarios');
+  await mobileScrollChaining(browser);
+  console.log('PASS responsive suite: 12 viewport scenarios plus real mobile touch scroll chaining');
  }finally{
   if(browser)await browser.close();
   server.kill('SIGTERM');
