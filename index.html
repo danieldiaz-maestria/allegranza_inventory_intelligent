@@ -90,8 +90,9 @@
     </button>
   </div>
   <span id="mapModeLabel" class="map-mode-caption">Visualización volumétrica conceptual · no sustituye el plano arquitectónico.</span>
+  <button id="mobileFiltersToggle" class="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="mapFilters">Filtrar casas <span aria-hidden="true">⌄</span></button>
 </div>
-          <div class="filter-row"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104">104 m²</option><option value="108">108 m²</option><option value="110">110 m²</option><option value="113">113 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
+          <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104">104 m²</option><option value="108">108 m²</option><option value="110">110 m²</option><option value="113">113 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
           <div class="map-viewport" id="mapViewport">
             <div class="map-wrap" id="mapWrap">
               <div class="map-inner isometric-mode" id="mapInner">
@@ -124,7 +125,7 @@
           </div>
           <div class="map-footer"><div class="legend"><span><i class="status-key available"></i> Disponible</span><span><i class="status-key reserved"></i> Reservada</span><span><i class="status-key sold"></i> Vendida</span><span><i class="status-key locked"></i> No habilitada</span><span><i class="status-key selected"></i> Seleccionada</span></div><span class="map-gesture-hint">Usa + y − para acercar o alejar; desliza el plano para explorar.</span></div>
         </div>
-        <aside class="panel detail-panel"><div class="detail-heading"><span class="eyebrow teal" id="detailEyebrow">DETALLE DE VIVIENDA</span><span class="number-chip" id="detailNumber">—</span></div><div id="detailContent" class="detail-content"><div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre uno de los círculos del plano para consultar la lista, tipología, precio y estado comercial.</p></div></div></aside>
+        <aside class="panel detail-panel" id="houseDetailPanel" tabindex="-1"><div class="detail-heading"><span class="eyebrow teal" id="detailEyebrow">DETALLE DE VIVIENDA</span><span class="number-chip" id="detailNumber">—</span></div><div id="detailContent" class="detail-content"><div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre uno de los círculos del plano para consultar la lista, tipología, precio y estado comercial.</p></div></div></aside>
       </div>
     </section>
 
