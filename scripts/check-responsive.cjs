@@ -90,12 +90,15 @@ async function publicViewport(browser,width){
    const getWidth=()=>page.locator('#mapInner').evaluate(el=>el.getBoundingClientRect().width);
    const before=await getWidth();
    await page.locator('#zoomIn').click();
+   await page.waitForTimeout(260);
    const after=await getWidth();
    assert.ok(after>before*1.09,width+': zoom in must enlarge map');
    assert.equal((await page.locator('#zoomLabel').textContent()).trim(),'110 %');
    await page.locator('#zoomOut').click();
+   await page.waitForTimeout(260);
    assert.ok(Math.abs((await getWidth())-before)<4,width+': zoom out must reverse zoom in');
    await page.locator('#zoomOut').click();
+   await page.waitForTimeout(260);
    assert.ok(await getWidth()<before,width+': zoom out must reduce map');
    await page.locator('#zoomFit').click();
    assert.equal((await page.locator('#zoomLabel').textContent()).trim(),'100 %');
