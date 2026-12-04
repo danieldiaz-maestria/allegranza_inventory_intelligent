@@ -83,6 +83,19 @@ async function publicViewport(browser,width){
    await page.click('#menuToggle');
    await page.locator('#sidebar').waitFor({state:'visible',timeout:4000});
    await assertVisible(page.locator('#sidebar'),width+': drawer must open');
+   try{await page.locator('#authButton').waitFor({state:'visible',timeout:3000});}
+   catch(error){
+    const debug=await page.evaluate(()=>{
+     const e=document.getElementById('authButton'),p=document.getElementById('sidebar');
+     const st=getComputedStyle(e),ps=getComputedStyle(p);
+     return{width:innerWidth,body:document.body.className,authClass:e.className,authDisplay:st.display,
+       authVisibility:st.visibility,authBounds:e.getBoundingClientRect().toJSON(),
+       sidebarDisplay:ps.display,sidebarVisibility:ps.visibility,sidebarTransform:ps.transform,
+       sidebarScrollHeight:p.scrollHeight,sidebarHeight:p.clientHeight,aria:p.getAttribute('aria-hidden')};
+    });
+    console.log('DRAWER SIGN-IN DIAGNOSTIC',JSON.stringify(debug));
+    throw error;
+   }
    await assertVisible(page.locator('#authButton'),width+': drawer sign-in must be visible');
    assert.equal(await page.locator('#menuToggle').getAttribute('aria-expanded'),'true');
    await page.keyboard.press('Escape');
