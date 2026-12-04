@@ -4,7 +4,7 @@ const API = 'https://kbnxwuznzjeaeocinfeb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_xtmBKV1up_3gR03tcyZiMw_a2LP-TWU';
 const stageColors={1:'#fee487',2:'#c4ee86',3:'#f0aa9c',4:'#a8a8f4'};
 const ui = id => document.getElementById(id);
-const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,mapMode:'iso',real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
+const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,quickDismissedId:null,mapMode:'iso',real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
 const valCOP = number => number == null ? 'Por definir' : '$'+Math.round(Number(number)).toLocaleString('es-CO')+' COP';
 const shortCOP = number => number == null ? 'Sin precio' : '$'+(Number(number)/1e6).toLocaleString('es-CO',{maximumFractionDigits:2})+' M';
 const totalHouses = arr => arr.length;
@@ -109,7 +109,25 @@ function bind(){
  document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>{closeNavigation(false);setView(e.dataset.view)}));
  ['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).addEventListener(id==='filterSearch'?'input':'change',refreshMap));
  ui('resetFilters').addEventListener('click',()=>{['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).value='');refreshMap()});
- ui('zoomReset').onclick=()=>setZoom(1);ui('zoomIn').onclick=()=>setZoom(state.zoom+.2);ui('zoomOut').onclick=()=>setZoom(state.zoom-.2);
+ ui('zoomReset').onclick=()=>setZoom(1);
+ ui('zoomFit').onclick=()=>setZoom(1);
+ ui('zoomIn').onclick=()=>setZoom(state.zoom+.2);
+ ui('zoomOut').onclick=()=>setZoom(state.zoom-.2);
+ ui('mobileFiltersToggle').onclick=()=>{
+   const open=ui('mapViewport').closest('.map-panel').classList.toggle('filters-open');
+   ui('mobileFiltersToggle').setAttribute('aria-expanded',String(open));
+ };
+ ui('quickCardClose').onclick=()=>{state.quickDismissedId=state.selected;renderQuickHouse()};
+ ui('quickDetailsButton').onclick=()=>{
+   const panel=ui('houseDetailPanel');
+   panel.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+   panel.focus({preventScroll:true});
+ };
+ window.addEventListener('resize',()=>{
+   if(state.resizePending)return;
+   state.resizePending=true;
+   window.requestAnimationFrame(()=>{state.resizePending=false;setZoom(state.zoom,false)});
+ });
  ui('modeIso').onclick=()=>setMapMode('iso');
  ui('modePlan').onclick=()=>setMapMode('2d');
  ui('tableSearch').oninput=renderCatalog;ui('tableStatus').onchange=renderCatalog;
@@ -166,10 +184,25 @@ function setView(view){
  if(view==='reservas')renderReservations();
  if(view==='actividad')renderAudit();
 }
-function setZoom(z){
- state.zoom=Math.max(1,Math.min(2.2,Math.round(z*10)/10));
- ui('mapInner').style.width=state.zoom*100+'%';
+function setZoom(z,preserveFocus=true){
+ const wrap=ui('mapWrap'),inner=ui('mapInner');
+ const prevW=inner.clientWidth||wrap.clientWidth||1;
+ const prevH=inner.clientHeight||1;
+ const centerX=(wrap.scrollLeft+wrap.clientWidth/2)/prevW;
+ const centerY=(wrap.scrollTop+wrap.clientHeight/2)/prevH;
+ state.zoom=Math.min(2.6,Math.max(0.6,Math.round(Number(z)*10)/10));
+ // The previous percentage width was defeated by CSS min-width on narrow screens.
+ // A pixel width guarantees that every + / - click changes the real SVG and plan size.
+ const base=window.innerWidth<=700?Math.max(520,wrap.clientWidth):wrap.clientWidth;
+ inner.style.minWidth='0';
+ inner.style.width=Math.round(base*state.zoom)+'px';
  ui('zoomLabel').textContent=Math.round(state.zoom*100)+' %';
+ ui('zoomIn').disabled=state.zoom>=2.6;
+ ui('zoomOut').disabled=state.zoom<=0.6;
+ if(preserveFocus)window.requestAnimationFrame(()=>{
+   wrap.scrollLeft=Math.max(0,centerX*inner.clientWidth-wrap.clientWidth/2);
+   wrap.scrollTop=Math.max(0,centerY*inner.clientHeight-wrap.clientHeight/2);
+ });
 }
 function hideMapTooltip(){
  ui('mapTooltip').classList.add('hidden');
@@ -206,6 +239,7 @@ function setMapMode(mode){
  ui('planOverlay').setAttribute('aria-label',isIso?'Vista isométrica interactiva de las 120 viviendas':'Plano 2D interactivo de las 120 viviendas');
  hideMapTooltip();
  refreshMap();
+ setZoom(state.zoom,false);
 }
 function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||(h.block||h.id?.charAt(0))===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterList')||(f('filterList')==='adicional'?h.list_no==null:h.list_no===Number(f('filterList'))))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function publicBlockHull(points){
@@ -282,9 +316,46 @@ function refreshMap(){
   svg.append(g);
  }
 }
-function choose(id){state.selected=id;hideMapTooltip();setView('plano');refreshMap();renderDetail();}
+function choose(id){
+ state.selected=id;
+ state.quickDismissedId=null;
+ hideMapTooltip();
+ setView('plano');
+ refreshMap();
+ renderDetail();
+}
+function renderQuickHouse(){
+ const h=selectedHouse(),card=ui('quickHouseCard');
+ if(!h||state.quickDismissedId===h.id){
+  card.classList.add('hidden');
+  ui('quickPrice').textContent='';
+  return;
+ }
+ const status=derivedStatus(h);
+ ui('quickHouseId').textContent='Casa '+h.id;
+ const statusEl=ui('quickHouseStatus');
+ statusEl.textContent=statusText(h);
+ statusEl.className='status-pill '+status;
+ // Only authorized clients can see price. Do not leak disabled prices to advisors.
+ let label='Precio comercial',value='Sin precio asignado';
+ if(publicViewer()){
+  label='Información comercial privada';
+  value='Solo vendedores autorizados';
+ }else if(advisor()&&!h.enabled){
+  label='Vivienda no habilitada';
+  value='Precio no disponible';
+ }else{
+  const price=housePrice(h);
+  label=h.status==='vendida'?'Valor de venta registrado':'Precio comercial';
+  if(price!=null)value=valCOP(price);
+ }
+ ui('quickPriceCaption').textContent=label;
+ ui('quickPrice').textContent=value;
+ card.classList.remove('hidden');
+}
 function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
+ renderQuickHouse();
  ui('detailNumber').textContent=h?.id??'—';
  if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic en el plano para consultar la casa y su estado.</p></div>';return}
  const status=derivedStatus(h);
@@ -640,7 +711,7 @@ async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.
  if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify(publicViewer()?'Correo confirmado. Tu cuenta puede ver el plano público hasta que administración la active.':'Sesión iniciada. Datos comerciales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
-function logout(){if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
+function logout(){state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
 function openAction(target,act){
  if(!editable())return notify('Necesitas permiso para esta operación',true);
  if(target.startsWith('segment:')&&!admin())return;
