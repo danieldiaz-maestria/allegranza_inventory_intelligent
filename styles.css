@@ -427,3 +427,10 @@ html{min-width:320px}
   .map-wrap{background:#e5efe9}
   .map-inner.isometric-mode{margin:0}
 }
+
+/* Mobile information architecture: a compact selection card replaces forced scrolling
+   to a large empty/off-screen house details panel. */
+@media(max-width:700px){
+  #planoView:not(.details-expanded) #houseDetailPanel{display:none}
+  #planoView.details-expanded #houseDetailPanel{display:block;margin-top:7px}
+}
