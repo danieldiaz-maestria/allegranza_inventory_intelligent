@@ -143,6 +143,7 @@ async function adminViewport(browser){
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
   await page.click('#menuToggle');
+  await page.locator('[data-view="reservas"]').waitFor({state:'visible',timeout:4000});
   await assertVisible(page.locator('[data-view="reservas"]'),'Admin reservations in drawer');
   await assertVisible(page.locator('#logoutButton'),'Admin sign-out in drawer');
   await page.click('[data-view="reservas"]');
