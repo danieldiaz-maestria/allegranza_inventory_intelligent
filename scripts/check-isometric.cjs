@@ -41,6 +41,16 @@ assert.equal(selected,'A01','Clicking on a model house must select it');
 const allText=elements.map(el=>[el.textContent,...Object.values(el.attributes)].join(' ')).join(' ');
 assert.ok(!allText.includes('123456789'),'Confidential prices must not appear in the 2.5D SVG');
 assert.ok(root.attributes.viewBox,'isometric viewport missing');
+const a40=markers.find(el=>el.attributes['data-house']==='A40');
+const a01=markers.find(el=>el.attributes['data-house']==='A01');
+const extract=el=>el.attributes.transform.match(/translate\(([-\d.]+) ([-\d.]+)\)/).slice(1).map(Number);
+const [x40,y40]=extract(a40),[x01,y01]=extract(a01);
+assert.ok(Math.abs(y40-y01)<0.75,'Row A should be horizontal rather than diagonal');
+assert.ok(x01-x40>800,'Row A must run left-to-right as a long horizontal strip');
+const [bx,by,bw,bh]=root.attributes.viewBox.split(' ').map(Number);
+assert.ok(bw/bh>2.5,'The masterplan should be landscape, not diagonal/portrait');
+assert.deepEqual(houses.find(h=>h.id==='A40'),{id:'A40',x:463.19,y:218.98},'Raw lot positions must not change');
+
 const html=fs.readFileSync('index.html','utf8');
 for(const id of ['modeIso','modePlan','mapInner','planOverlay','mapTooltip','mapModeLabel']){
  assert.ok(html.includes('id="'+id+'"'),'Missing isometric control: '+id);
