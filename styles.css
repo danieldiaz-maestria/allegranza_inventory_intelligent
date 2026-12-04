@@ -322,3 +322,9 @@ html{min-width:320px}
 @media(prefers-reduced-motion:reduce){
   .sidebar,.nav-backdrop,.map-inner,.map-mode-btn{transition:none!important}
 }
+
+/* Compact, readable footer instead of squeezing two messages into one mobile line. */
+@media(max-width:700px){
+ .main-footer{display:flex;flex-direction:column;gap:6px;align-items:flex-start;line-height:1.55}
+ .main-footer>span{display:block;overflow-wrap:anywhere}
+}
