@@ -182,7 +182,8 @@ async function advisorListPrivacy(browser,width){
   await assertHidden(page.locator('#listFilterField'),'Seller cannot see list filter');
   await assert.equal(await page.locator('#filterList option').count(),1,'Seller must not receive list filter options');
   await assertVisible(page.locator('#headerLogoutButton'),'Seller remains authenticated');
-  await page.locator('#planOverlay [data-house="A01"]').click();
+  const clickableHouse=width<=700?'A01':'A10'; // Keep the desktop test clear of floating zoom controls.
+  await page.locator('#planOverlay [data-house="'+clickableHouse+'"]').click();
   const details=(await page.locator('#detailContent').textContent()).toUpperCase();
   assert.ok(!details.includes('LISTA COMERCIAL'), 'Seller property sheet cannot include commercial lists');
   assert.match(await page.locator('#detailContent').textContent(),/Precio comercial/,'Seller still sees price');
