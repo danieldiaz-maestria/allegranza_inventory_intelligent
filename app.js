@@ -42,10 +42,59 @@ function sellerName(userId){return agentLabel(userId)}
 function activeSellers(){return state.users.filter(x=>x.active&&x.role==='asesor'&&x.email_verified)}
 function mayManage(h){return admin()||(advisor()&&(h.status!=='vendida'&&h.status!=='bloqueada'))}
 function fixLot(h){return {...h,list_no:h.list_no==null?null:Number(h.list_no),area_m2:Number(h.area_m2),stage:Number(h.stage),enabled:Boolean(h.enabled),source_marked:Boolean(h.source_marked),plan_marked:Boolean(h.plan_marked),additional:Boolean(h.additional)}}
+
+/* Responsive navigation: desktop sidebar, accessible off-canvas drawer on narrower screens. */
+const navMedia=window.matchMedia('(max-width: 1099px)');
+function syncNavigation(){
+ const compact=navMedia.matches,open=compact&&document.body.classList.contains('nav-open');
+ if(!compact)document.body.classList.remove('nav-open');
+ const sidebar=ui('sidebar');
+ sidebar.inert=compact&&!open;
+ if(compact&&!open)sidebar.setAttribute('aria-hidden','true');
+ else sidebar.removeAttribute('aria-hidden');
+ ui('menuToggle').setAttribute('aria-expanded',String(open));
+ ui('menuToggle').setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');
+}
+function openNavigation(){
+ if(!navMedia.matches)return;
+ document.body.classList.add('nav-open');
+ syncNavigation();
+ ui('menuClose').focus();
+}
+function closeNavigation(returnFocus=true){
+ const wasOpen=document.body.classList.contains('nav-open');
+ document.body.classList.remove('nav-open');
+ syncNavigation();
+ if(wasOpen&&returnFocus&&navMedia.matches)ui('menuToggle').focus();
+}
+function navigateKeyDown(event){
+ if(!navMedia.matches||!document.body.classList.contains('nav-open'))return;
+ if(event.key==='Escape'){
+  event.preventDefault();closeNavigation();
+  return;
+ }
+ if(event.key!=='Tab')return;
+ const focusables=Array.from(ui('sidebar').querySelectorAll(
+  'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled])'
+ )).filter(el=>!el.classList.contains('hidden')&&el.getClientRects().length>0);
+ if(!focusables.length)return;
+ const first=focusables[0],last=focusables[focusables.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+}
+function initializeNavigation(){
+ ui('menuToggle').addEventListener('click',openNavigation);
+ ui('menuClose').addEventListener('click',()=>closeNavigation());
+ ui('navBackdrop').addEventListener('click',()=>closeNavigation());
+ document.addEventListener('keydown',navigateKeyDown);
+ navMedia.addEventListener('change',syncNavigation);
+ syncNavigation();
+}
+
 async function init(){
  try{const resp=await fetch('./assets/lots.json');if(!resp.ok)throw Error('No fue posible abrir el plano');state.lots=(await resp.json()).map(fixLot);state.prices=[];}
  catch(error){notify(error.message,true);return}
- populateFilters();bind();setMapMode(state.mapMode);refresh();
+ populateFilters();bind();initializeNavigation();setMapMode(state.mapMode);refresh();
  try{await loadPublic()}catch(e){notify('No fue posible consultar los estados públicos: '+e.message,true)}
  await recoverSession();
  state.publicTimer=setInterval(()=>{if(publicViewer())loadPublic().catch(()=>{})},30000);
@@ -57,7 +106,7 @@ function populateFilters(){
  const x=document.createElement('option');x.value='adicional';x.textContent='13 adicionales';ui('filterList').appendChild(x);
 }
 function bind(){
- document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>setView(e.dataset.view)));
+ document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>{closeNavigation(false);setView(e.dataset.view)}));
  ['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).addEventListener(id==='filterSearch'?'input':'change',refreshMap));
  ui('resetFilters').addEventListener('click',()=>{['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).value='');refreshMap()});
  ui('zoomReset').onclick=()=>setZoom(1);ui('zoomIn').onclick=()=>setZoom(state.zoom+.2);ui('zoomOut').onclick=()=>setZoom(state.zoom-.2);
@@ -85,7 +134,10 @@ function bind(){
    button.querySelector('.eye-closed').classList.toggle('hidden',!visible);
   });
  });
- ui('authButton').onclick=()=>openAuth('signin');ui('logoutButton').onclick=logout;ui('authClose').onclick=()=>ui('authModal').classList.add('hidden');ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
+ ui('authButton').onclick=()=>{closeNavigation(false);openAuth('signin')};
+ ui('logoutButton').onclick=()=>{closeNavigation(false);logout()};
+ ui('headerAuthButton').onclick=()=>openAuth('signin');
+ ui('headerLogoutButton').onclick=logout;ui('authClose').onclick=()=>ui('authModal').classList.add('hidden');ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
  ui('authModal').addEventListener('click',e=>{if(e.target===ui('authModal'))ui('authModal').classList.add('hidden')});ui('authForm').onsubmit=submitAuth;
  ui('actionClose').onclick=()=>ui('actionModal').classList.add('hidden');ui('actionModal').addEventListener('click',e=>{if(e.target===ui('actionModal'))ui('actionModal').classList.add('hidden')});ui('actionConfirm').onclick=performAction;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){ui('authModal').classList.add('hidden');ui('actionModal').classList.add('hidden')}});
@@ -555,6 +607,8 @@ function setSessionUI(){
  document.body.classList.toggle('public-mode',publicMode);
  ui('authButton').classList.toggle('hidden',logged);
  ui('logoutButton').classList.toggle('hidden',!logged);
+ ui('headerAuthButton').classList.toggle('hidden',logged);
+ ui('headerLogoutButton').classList.toggle('hidden',!logged);
  ui('rolePill').textContent=publicMode?(logged?'Cuenta pública · pendiente de aprobación':'Acceso público'):'Rol: '+(admin()?'Administrador':'Vendedor');
  ui('connectionLabel').textContent=publicMode?(state.publicLoaded?'Estados públicos actualizados':'Consultando estados públicos'):(state.remote?'Datos comerciales sincronizados':'Conectando');
  ui('demoBanner').classList.toggle('hidden',!publicMode);
