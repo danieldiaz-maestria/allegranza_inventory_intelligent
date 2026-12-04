@@ -30,7 +30,7 @@ Los usuarios existentes volverán a iniciar sesión porque el dominio de GitHub 
 ## Permisos
 
 - **Público / registrado sin aprobación:** plano con los estados de las viviendas, sin precios ni detalles internos.
-- **Asesor activo:** consulta precios **solo de viviendas habilitadas**, además de las reservas y ventas que tiene asignadas.
+- **Asesor activo:** consulta precios **solo de viviendas habilitadas**, además de las reservas y ventas que tiene asignadas. **No recibe números de lista comercial**: la función `allegranza_advisor_snapshot()` omite `list_no`, el filtro Lista no aparece y las fichas y tablas tampoco muestran dicha clasificación.
 - **Administrador:** ve precios completos, listas y auditoría; en «Vendedores y usuarios» habilita un perfil confirmado mediante «Activar como vendedor».
 
 La protección se aplica desde Supabase; la vista pública utiliza `allegranza_public_snapshot`, los vendedores utilizan `allegranza_advisor_snapshot` y las operaciones comerciales pasan por funciones de base de datos autorizadas.
