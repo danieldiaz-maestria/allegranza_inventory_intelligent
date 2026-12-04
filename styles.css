@@ -157,3 +157,167 @@ body.public-mode .public-block-outline,body.public-mode .public-block-label{disp
  .map-inner.isometric-mode{min-width:760px}
  .map-scene-note{font-size:9px;left:10px;bottom:10px}
 }
+
+/* =========================================================================
+   Allegranza responsive shell · desktop / laptop / tablet / mobile
+   Navigation: permanent sidebar >=1100px; accessible drawer below 1100px.
+   Keeps session buttons visible regardless of user role or viewport.
+   ========================================================================= */
+:root{--app-sidebar-width:256px;--app-breakpoint:1100px}
+html{min-width:320px}
+#app{grid-template-columns:var(--app-sidebar-width) minmax(0,1fr)}
+.main{min-width:0;max-width:1920px;padding:24px clamp(17px,2.6vw,44px) 20px}
+.sidebar{
+  width:var(--app-sidebar-width);min-width:0;min-height:0;height:100dvh;
+  position:sticky;top:0;display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;scrollbar-color:#355065 transparent;
+  padding:22px 14px 18px
+}
+.sidebar-brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px}
+.sidebar .brand{margin:0;min-width:0}
+.sidebar .brand strong{font-size:16px}
+.sidebar .side-label{margin:31px 13px 13px}
+.sidebar .nav{display:flex;flex-direction:column;gap:5px;min-width:0;overflow:visible}
+.sidebar .nav-item{flex:none;white-space:normal;min-height:44px;line-height:1.3}
+.sidebar .nav-item:focus-visible,.sidebar .btn:focus-visible{outline:2px solid #5de2c5;outline-offset:2px}
+.sidebar .side-bottom{padding:18px 8px 8px}
+.sidebar .side-bottom .btn{min-height:45px;display:flex;justify-content:center;align-items:center}
+.menu-toggle,.menu-close{display:none;align-items:center;justify-content:center;flex:0 0 auto;
+  width:44px;height:44px;border-radius:12px;border:1px solid #dbe6e8;
+  background:#fff;color:#183950}
+.menu-toggle:hover,.menu-close:hover{background:#ebf7f5;border-color:#afd6cc}
+.menu-toggle:focus-visible,.menu-close:focus-visible,.header-session-button:focus-visible{
+  outline:3px solid #14a891;outline-offset:2px
+}
+.topbar{min-width:0;gap:16px;margin:0 0 20px;align-items:center}
+.topbar-leading{display:flex;align-items:center;min-width:0;gap:14px;flex:1}
+.topbar-title{min-width:0;flex:1}
+.topbar-title h1{overflow-wrap:anywhere}
+.topbar-title p{line-height:1.45}
+.top-actions{flex-shrink:0;gap:9px;min-width:0}
+.role-pill{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.header-session-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;white-space:nowrap;border-radius:11px;padding:9px 14px;
+  font-size:12px;font-weight:780;line-height:1.2;border:1px solid #b6dfd6;
+  color:#096d5e;background:#edfaf5;transition:background .15s,box-shadow .15s
+}
+.header-session-button:hover{background:#dbf4ec;box-shadow:0 2px 8px #0b745c16}
+.header-session-button.header-signout{
+  background:#fff;border-color:#dae5eb;color:#425f70
+}
+.header-session-button.header-signout:hover{background:#f1f5f7}
+.nav-backdrop{display:none}
+/* Avoid breaking the plan and charts into clipped columns on laptops. */
+@media(max-width:1440px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .detail-panel{min-height:0}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1330px){
+  .top-actions .live-pill{display:none}
+}
+/* The old narrow-screen navigation intentionally hid .sidebar .btn.
+   Replace it completely with a drawer and keep auth controls visible. */
+@media(max-width:1099px){
+  #app{display:block;min-height:100dvh}
+  .main{width:100%;max-width:none;padding:20px clamp(14px,3.1vw,32px)}
+  .sidebar{
+    position:fixed;top:0;left:0;bottom:0;width:min(324px,calc(100vw - 38px));
+    height:100dvh;min-height:0;display:flex;flex-direction:column;
+    background:#0c1c33;padding:22px 17px 18px;
+    z-index:81;overflow-x:hidden;overflow-y:auto;
+    transform:translateX(-103%);visibility:hidden;pointer-events:none;
+    transition:transform .24s ease,visibility .24s ease;
+    box-shadow:18px 0 45px #081b3099
+  }
+  .nav-open .sidebar{transform:translateX(0);visibility:visible;pointer-events:auto}
+  .sidebar-brand-row{margin-bottom:5px;padding:0}
+  .sidebar .brand{margin:0}
+  .sidebar .side-label{display:block;margin:25px 12px 11px}
+  .sidebar .nav{
+    display:flex;flex-direction:column;flex:0 0 auto;gap:5px;
+    overflow:visible;width:100%;max-height:none
+  }
+  .sidebar .nav-item{display:flex;min-height:45px;width:100%;flex:0 0 auto;
+    padding:10px 13px;white-space:normal;text-align:left}
+  .sidebar .side-bottom{display:block;margin-top:auto;padding:20px 8px 8px;
+    border-top:1px solid #263c50}
+  .sidebar .side-info,.sidebar .side-note{display:block}
+  .sidebar .secure-tag{display:flex}
+  .sidebar .side-bottom .btn{display:flex;min-height:46px;width:100%}
+  .menu-toggle,.menu-close{display:flex}
+  .menu-close{background:#20384b;border-color:#3d5665;color:#dfefe9}
+  .menu-close:hover{background:#2b4a5c}
+  .nav-backdrop{
+    position:fixed;inset:0;z-index:80;display:block;
+    visibility:hidden;opacity:0;pointer-events:none;
+    background:#071825ad;backdrop-filter:blur(3px);
+    transition:opacity .24s ease,visibility .24s ease
+  }
+  .nav-open .nav-backdrop{visibility:visible;opacity:1;pointer-events:auto}
+  body.nav-open{overflow:hidden}
+  .topbar{display:flex;flex-direction:row;align-items:center;gap:13px;margin-bottom:18px;
+    position:sticky;top:0;z-index:25;background:rgba(246,249,251,.96);
+    backdrop-filter:blur(12px);padding:11px 0 12px}
+  .topbar-leading{gap:12px;min-width:0}
+  .topbar-title h1{font-size:clamp(20px,2.6vw,29px)}
+  .topbar-title .eyebrow{font-size:9px}
+  .topbar-title p{font-size:11px}
+  .top-actions{display:flex;align-items:center}
+  .top-actions .live-pill{display:none}
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .detail-panel{min-height:0}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .map-wrap{max-height:min(570px,68dvh)}
+}
+@media(max-width:700px){
+  .main{padding:10px 12px 18px}
+  .topbar{flex-wrap:wrap;row-gap:9px;padding:10px 2px 12px}
+  .topbar-leading{width:100%;flex-basis:100%}
+  .top-actions{width:100%;justify-content:space-between;gap:8px;padding-left:1px}
+  .top-actions .role-pill{display:inline-flex;max-width:calc(100% - 158px);
+    white-space:nowrap;padding:9px 11px;font-size:11px;align-items:center}
+  .header-session-button{min-height:42px;padding:9px 12px}
+  .topbar-title .eyebrow{font-size:8px}
+  .topbar-title p{max-width:560px}
+  .kpi-grid{gap:9px;margin-bottom:13px}
+  .kpi{padding:13px 14px;min-height:100px}
+  .kpi-value{font-size:29px}
+  .map-panel,.detail-panel{min-width:0}
+  .map-wrap{min-height:330px;max-height:60dvh;overscroll-behavior:contain}
+  .map-wrap .map-inner{touch-action:pan-x pan-y}
+  .map-heading{flex-wrap:wrap}
+  .map-heading .heading-end{flex-wrap:wrap}
+  .map-footer{align-items:flex-start}
+  .map-scene-note{max-width:calc(100% - 24px)}
+  .reserve-toolbar{padding:12px;gap:9px}
+  .user-invite-panel,.user-list-panel{padding:15px}
+  .user-item{min-width:0}
+  .user-controls{gap:8px}
+  .cohort-grid,.my-metrics{min-width:0}
+  .table-scroller{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .reservations-table{min-width:720px}
+  .inventory-table{font-size:11px}
+}
+@media(max-width:380px){
+  .topbar-title .eyebrow{letter-spacing:.07em}
+  .topbar-title h1{font-size:20px}
+  .topbar-title p{font-size:10px}
+  .menu-toggle{width:42px;height:42px}
+  .role-pill{font-size:10px}
+  .kpi{padding:11px}
+  .kpi-value{font-size:25px}
+  .map-mode-btn{font-size:10px}
+}
+/* Dialog usability on low-height laptops and phones. */
+.modal-backdrop{z-index:130;overflow-y:auto;overscroll-behavior:contain}
+.modal{max-height:calc(100dvh - 32px);overflow-y:auto}
+.modal input,.modal textarea,.modal select{max-width:100%}
+@media(max-width:600px){
+  .modal-backdrop{padding:10px}
+  .modal{padding:24px 19px;border-radius:15px;max-height:calc(100dvh - 20px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar,.nav-backdrop,.map-inner,.map-mode-btn{transition:none!important}
+}
