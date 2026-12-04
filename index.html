@@ -45,7 +45,7 @@
         <button id="menuToggle" class="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menú">
           <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <div class="topbar-title"><span class="eyebrow">PLATAFORMA DE GESTIÓN · ALLEGRANZA</span><h1 id="viewTitle">Inventario comercial</h1><p id="viewSubtitle">Control visual de la disponibilidad, las listas y las etapas del proyecto.</p></div>
+        <div class="topbar-title"><span class="eyebrow">PLATAFORMA DE GESTIÓN · ALLEGRANZA</span><h1 id="viewTitle">Inventario comercial</h1><p id="viewSubtitle">Control visual de la disponibilidad y las etapas del proyecto.</p></div>
       </div>
       <div class="top-actions">
         <div class="live-pill" id="livePill"><span class="live-dot"></span><span>Modo demostración</span></div>
@@ -92,7 +92,7 @@
   <span id="mapModeLabel" class="map-mode-caption">Visualización volumétrica conceptual · no sustituye el plano arquitectónico.</span>
   <button id="mobileFiltersToggle" class="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="mapFilters">Filtrar casas <span aria-hidden="true">⌄</span></button>
 </div>
-          <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104">104 m²</option><option value="108">108 m²</option><option value="110">110 m²</option><option value="113">113 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
+          <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label id="listFilterField" class="hidden"><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104">104 m²</option><option value="108">108 m²</option><option value="110">110 m²</option><option value="113">113 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
           <div class="map-viewport" id="mapViewport">
             <div class="map-wrap" id="mapWrap">
               <div class="map-inner isometric-mode" id="mapInner">
@@ -130,7 +130,7 @@
     </section>
 
     <section id="listasView" class="view"><div class="section-header"><div><span class="eyebrow teal">REGLA COMERCIAL POR TIPOLOGÍA</span><h2>Avance independiente de cada tipo de casa</h2><p>Cada tipología abre su siguiente lista solamente al agotar el grupo anterior. Administración puede habilitar grupos de forma anticipada.</p></div></div><div id="cohortGrid" class="cohort-grid"></div><p class="section-footnote">La habilitación manual se aplica únicamente a viviendas de esa tipología y lista. Las casas adicionales no tienen lista comercial asignada todavía.</p></section>
-    <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2>Inventario de las 120 casas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th>Lista</th><th>Precio asignado</th><th>Estado</th><th id="agentColumnHead" class="hidden">Asesor responsable</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
+    <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2>Inventario de las 120 casas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th id="catalogListHead" class="hidden">Lista</th><th>Precio asignado</th><th>Estado</th><th id="agentColumnHead" class="hidden">Asesor responsable</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
     <section id="misView" class="view">
       <div class="section-header"><div><span class="eyebrow teal">MI CARTERA COMERCIAL</span><h2>Mis viviendas</h2>
       <p>Reservas y ventas bajo tu responsabilidad. Selecciona una vivienda para ver su ficha y ubicación.</p></div></div>
@@ -138,7 +138,7 @@
       <div class="panel own-kpi"><small>MIS VENTAS</small><strong id="mySold">0</strong></div></div>
       <div class="panel table-panel"><div class="table-toolbar"><label>Mostrar
       <select id="myStatus"><option value="">Reservadas y vendidas</option><option value="reservada">Solo reservadas</option><option value="vendida">Solo vendidas</option></select></label></div>
-      <div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Manzana</th><th>Área</th><th>Lista</th><th>Precio</th><th>Estado</th><th>Último cambio</th></tr></thead><tbody id="myHousesBody"></tbody></table></div></div>
+      <div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Manzana</th><th>Área</th><th id="myListHead" class="hidden">Lista</th><th>Precio</th><th>Estado</th><th>Último cambio</th></tr></thead><tbody id="myHousesBody"></tbody></table></div></div>
     </section>
 
     <section id="reservasView" class="view">
@@ -195,7 +195,7 @@
     </section>
 
     <section id="actividadView" class="view"><div class="section-header"><div><span class="eyebrow teal">TRAZABILIDAD COMERCIAL</span><h2>Registro de cambios</h2><p>Los cambios reales son registrados por la base de datos con fecha, usuario y operación. Disponible únicamente para el administrador.</p></div></div><div class="panel audit-panel" id="auditContent"><div class="empty-detail">Inicia sesión con un perfil administrador para consultar el historial.</div></div></section>
-    <footer class="main-footer"><span>ALLEGRANZA · Gestión comercial de viviendas</span><span>Inventario por listas y tipología · <span id="syncText">Datos base</span></span></footer>
+    <footer class="main-footer"><span>ALLEGRANZA · Gestión comercial de viviendas</span><span>Inventario de viviendas por tipología · <span id="syncText">Datos base</span></span></footer>
   </main>
 </div>
 
