@@ -231,6 +231,15 @@ async function mobileScrollChaining(browser){
  try{
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
+  // The public view intentionally collapses full house details, so add a
+  // test-only continuation section to verify document-scroll handoff.
+  await page.evaluate(()=>{
+   const continuation=document.createElement('div');
+   continuation.id='scroll-chain-test-continuation';
+   continuation.style.height='1000px';
+   continuation.setAttribute('aria-hidden','true');
+   document.getElementById('mainContent').appendChild(continuation);
+  });
   for(const [mode,selector] of [['isometric','#modeIso'],['original','#modePlan']]){
    await page.locator(selector).click();
    const box=page.locator('#mapWrap');
