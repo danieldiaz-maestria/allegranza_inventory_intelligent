@@ -246,6 +246,7 @@ html{min-width:320px}
   .sidebar .side-info,.sidebar .side-note{display:block}
   .sidebar .secure-tag{display:flex}
   .sidebar .side-bottom .btn{display:flex;min-height:46px;width:100%}
+  .sidebar .side-bottom #authButton:not(.hidden),.sidebar .side-bottom #logoutButton:not(.hidden){display:flex!important}
   .menu-toggle,.menu-close{display:flex}
   .menu-close{background:#20384b;border-color:#3d5665;color:#dfefe9}
   .menu-close:hover{background:#2b4a5c}
