@@ -81,10 +81,12 @@ async function publicViewport(browser,width){
    await assertVisible(page.locator('#menuToggle'),width+': drawer trigger must be visible');
    await assertHidden(page.locator('#sidebar'),width+': drawer must start closed');
    await page.click('#menuToggle');
+   await page.locator('#sidebar').waitFor({state:'visible',timeout:4000});
    await assertVisible(page.locator('#sidebar'),width+': drawer must open');
    await assertVisible(page.locator('#authButton'),width+': drawer sign-in must be visible');
    assert.equal(await page.locator('#menuToggle').getAttribute('aria-expanded'),'true');
    await page.keyboard.press('Escape');
+   await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
    await assertHidden(page.locator('#sidebar'),width+': Escape must close the drawer');
    assert.equal(await page.locator('#menuToggle').getAttribute('aria-expanded'),'false');
    assert.equal(await page.evaluate(()=>document.activeElement?.id),'menuToggle',
