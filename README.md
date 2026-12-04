@@ -81,3 +81,11 @@ Archivos principales:
 - `scripts/check-isometric.cjs`: comprueba 120 viviendas, identificación única, selección accesible y ausencia de precios filtrados en SVG
 
 GitHub Pages ejecuta ambas verificaciones antes de publicar.
+
+## Experiencia de plano móvil y orientación horizontal (diciembre 2026)
+
+- **Vista isométrica horizontal**: las posiciones de pantalla se calculan rotando la fila principal `A40 → A01` hasta quedar alineada de izquierda a derecha. **No se alteran las coordenadas oficiales** de `assets/lots.json`, ni se modifica el plano de origen del PDF, accesible desde «Plano original».
+- **Tarjeta flotante de vivienda en celular**: tocar una casa muestra ID, estado y precio para usuarios autorizados. El público solo ve ID y estado; el asesor no puede ver precios de viviendas no habilitadas. La ficha completa se abre exclusivamente al pulsar «Ver ficha».
+- **Altura de plano móvil reducida** a aproximadamente 265–325 píxeles, con filtros comerciales plegables y scroll interno del mapa.
+- **Zoom real** con botones `+` (20 puntos porcentuales), `−` (20 puntos porcentuales) y `100 %` (restablecer), en el rango 60–260 %. El tamaño visual del SVG y plano se actualiza en píxeles para evitar el anterior límite CSS `min-width` que impedía reducir el mapa.
+- **Pruebas**: el proyecto mantiene verificaciones en Chromium para móviles y escritorios. El nuevo test comprueba el mapa compacto, la ficha flotante y el precio por rol con datos de prueba, además de la horizontalidad de la escena y la integridad de las posiciones originales.
