@@ -32,7 +32,7 @@ function mockApi(context,role='consulta'){
   }else if(u.pathname.includes('/auth/v1/user')){
    payload={id:USER_ID,email:'prueba@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
   }else if(u.pathname.includes('/rpc/allegranza_advisor_snapshot')){
-   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:110,list_no:i<15?0:1,
+   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:110,
       enabled:i<15,status:i<15?'disponible':'pendiente',reservation_count:0,
       price_cop:i<15?420000000:null}));
   }else if(u.pathname.endsWith('/allegranza_houses')){
@@ -170,6 +170,44 @@ async function publicViewport(browser,width){
   console.log('PASS public '+width+'px: navigation, session and no overflow');
  }finally{await context.close()}
 }
+async function advisorListPrivacy(browser,width){
+ const context=await browser.newContext({viewport:{width,height:800},deviceScaleFactor:1});
+ await mockApi(context,'asesor');
+ await context.addInitScript(value=>localStorage.setItem('allegranza_public_session_v1',JSON.stringify(value)),session);
+ const page=await context.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Vendedor'),{timeout:12000});
+  await assertHidden(page.locator('#listFilterField'),'Seller cannot see list filter');
+  await assert.equal(await page.locator('#filterList option').count(),1,'Seller must not receive list filter options');
+  await assertVisible(page.locator('#headerLogoutButton'),'Seller remains authenticated');
+  await page.locator('#planOverlay [data-house="A01"]').click();
+  const details=(await page.locator('#detailContent').textContent()).toUpperCase();
+  assert.ok(!details.includes('LISTA COMERCIAL'), 'Seller property sheet cannot include commercial lists');
+  assert.match(await page.locator('#detailContent').textContent(),/Precio comercial/,'Seller still sees price');
+  if(width<=700){
+   await assertVisible(page.locator('#quickHouseCard'),'Seller mobile preview visible');
+   assert.match(await page.locator('#quickPrice').textContent(),/420\.000\.000/,'Seller still sees authorized price');
+   await page.click('#menuToggle');
+   await page.locator('[data-view="catalogo"]').waitFor({state:'visible'});
+  }
+  await page.locator('[data-view="catalogo"]').click();
+  await assertVisible(page.locator('#catalogoView'),'Seller catalog visible');
+  await assertHidden(page.locator('#catalogListHead'),'Seller catalog cannot show list column');
+  assert.equal(await page.locator('#inventoryBody tr:first-child td').count(),5,'Seller catalog has five public/commercial columns');
+  if(width<=700){
+   await page.click('#menuToggle');
+   await page.locator('[data-view="mis"]').waitFor({state:'visible'});
+  }
+  await page.locator('[data-view="mis"]').click();
+  await assertHidden(page.locator('#myListHead'),'Seller portfolio cannot show list column');
+  await assertNoPageOverflow(page,width);
+  assert.deepEqual(errors,[],'Seller browser JavaScript errors');
+  console.log('PASS seller '+width+'px: no list filter, labels, or columns; authorized prices retained');
+ }finally{await context.close()}
+}
+
 async function adminViewport(browser){
  const context=await browser.newContext({viewport:{width:900,height:800}});
  await mockApi(context,'admin');
@@ -180,6 +218,8 @@ async function adminViewport(browser){
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
+  await assertVisible(page.locator('#listFilterField'),'Admin keeps commercial-list filter');
+  assert.ok(await page.locator('#filterList option').count()>2,'Admin can select commercial lists');
   // Administrator must see price in the mobile preview even before opening the full detail.
   await page.setViewportSize({width:390,height:800});
   await page.locator('#planOverlay [data-house="A01"]').click();
@@ -304,6 +344,8 @@ async function main(){
    await publicViewport(browser,width);
   }
   await adminViewport(browser);
+  await advisorListPrivacy(browser,390);
+  await advisorListPrivacy(browser,1200);
   await mobileScrollChaining(browser);
   console.log('PASS responsive suite: 12 viewport scenarios plus real mobile touch scroll chaining');
  }finally{
