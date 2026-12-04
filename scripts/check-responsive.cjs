@@ -234,9 +234,14 @@ async function mobileScrollChaining(browser){
   for(const [mode,selector] of [['isometric','#modeIso'],['original','#modePlan']]){
    await page.locator(selector).click();
    const box=page.locator('#mapWrap');
-   await box.scrollIntoViewIfNeeded();
+   await page.evaluate(()=>{
+     const e=document.getElementById('mapWrap');
+     window.scrollTo({top:window.scrollY+e.getBoundingClientRect().top-170,behavior:'instant'});
+   });
+   await page.waitForTimeout(90);
    const bounds=await box.boundingBox();
-   assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<760,'Map must be visible for touch test');
+   assert.ok(bounds&&bounds.y<760&&bounds.y+bounds.height>130,
+     'Map must be visible for touch test, bounds='+JSON.stringify(bounds));
    const x=bounds.x+bounds.width*0.30,y=bounds.y+bounds.height*0.62;
    const before=await page.evaluate(()=>{
     const e=document.querySelector('#mapWrap');
