@@ -193,7 +193,7 @@ function setZoom(z,preserveFocus=true){
  state.zoom=Math.min(2.6,Math.max(0.6,Math.round(Number(z)*10)/10));
  // The previous percentage width was defeated by CSS min-width on narrow screens.
  // A pixel width guarantees that every + / - click changes the real SVG and plan size.
- const base=window.innerWidth<=700?Math.max(520,wrap.clientWidth):wrap.clientWidth;
+ const base=window.innerWidth<=700?Math.max(830,wrap.clientWidth*1.45):wrap.clientWidth;
  inner.style.minWidth='0';
  inner.style.width=Math.round(base*state.zoom)+'px';
  ui('zoomLabel').textContent=Math.round(state.zoom*100)+' %';
@@ -227,13 +227,14 @@ function setMapMode(mode){
  state.mapMode=chosen;
  const isIso=chosen==='iso';
  ui('mapInner').classList.toggle('isometric-mode',isIso);
+ if(!isIso)ui('mapInner').style.aspectRatio='';
  ui('modeIso').classList.toggle('is-active',isIso);
  ui('modePlan').classList.toggle('is-active',!isIso);
  ui('modeIso').setAttribute('aria-pressed',String(isIso));
  ui('modePlan').setAttribute('aria-pressed',String(!isIso));
- ui('mapHeading').textContent=isIso?'Allegranza en perspectiva':'Plano urbanístico original';
+ ui('mapHeading').textContent=isIso?'Allegranza · vista horizontal':'Plano urbanístico original';
  ui('mapModeLabel').textContent=isIso?
-  'Modelo isométrico esquemático · la geometría de las viviendas y calles no es un levantamiento arquitectónico.':
+  'Vista horizontal alineada con las manzanas originales · volúmenes esquemáticos.':
   'Plano original de Allegranza · posiciones verificadas de las 120 viviendas.';
  ui('mapSceneNote').classList.toggle('hidden',!isIso);
  ui('planOverlay').setAttribute('aria-label',isIso?'Vista isométrica interactiva de las 120 viviendas':'Plano 2D interactivo de las 120 viviendas');
