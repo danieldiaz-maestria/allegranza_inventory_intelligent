@@ -84,6 +84,11 @@ async function publicViewport(browser,width){
    await assertHidden(page.locator('#mapFilters'),width+': filters should close');
    await page.locator('#planOverlay [data-house="A40"]').click();
    await assertVisible(page.locator('#quickHouseCard'),width+': tapping house should reveal compact info');
+   await assertHidden(page.locator('#houseDetailPanel'),width+': full detail stays collapsed until requested');
+   if(width===390){
+    fs.mkdirSync('artifacts/responsive',{recursive:true});
+    await page.screenshot({path:'artifacts/responsive/public-mobile-selected-390.png',fullPage:true});
+   }
    assert.equal(await page.locator('#quickHouseId').textContent(),'Casa A40');
    assert.match(await page.locator('#quickPrice').textContent(),/Solo vendedores autorizados/,
     'Public users must not see house prices');
@@ -93,7 +98,7 @@ async function publicViewport(browser,width){
    await page.waitForTimeout(260);
    const after=await getWidth();
    assert.ok(after>before*1.09,width+': zoom in must enlarge map');
-   assert.equal((await page.locator('#zoomLabel').textContent()).trim(),'110 %');
+   assert.equal((await page.locator('#zoomLabel').textContent()).trim(),'120 %');
    await page.locator('#zoomOut').click();
    await page.waitForTimeout(260);
    assert.ok(Math.abs((await getWidth())-before)<4,width+': zoom out must reverse zoom in');
@@ -181,6 +186,8 @@ async function adminViewport(browser){
   await assertVisible(page.locator('#quickHouseCard'),'Admin mobile quick summary');
   assert.match(await page.locator('#quickPrice').textContent(),/420\.000\.000/,
     'Admin mobile quick summary should show the authorized commercial price');
+  fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.screenshot({path:'artifacts/responsive/admin-mobile-price-390.png',fullPage:true});
   await page.setViewportSize({width:900,height:800});
   await page.click('#menuToggle');
   await page.locator('[data-view="reservas"]').waitFor({state:'visible',timeout:4000});
