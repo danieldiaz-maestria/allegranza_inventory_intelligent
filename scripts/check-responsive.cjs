@@ -73,6 +73,36 @@ async function publicViewport(browser,width){
   await assertVisible(page.locator('#headerAuthButton'),width+': top sign-in must always be visible');
   await assertHidden(page.locator('#headerLogoutButton'),width+': logged-out sign-out must be hidden');
   await assertNoPageOverflow(page,width);
+  if(width<=700){
+   const height=await page.locator('#mapWrap').evaluate(e=>e.getBoundingClientRect().height);
+   assert.ok(height<=330,width+': map must have compact height: '+height);
+   await assertVisible(page.locator('#mobileFiltersToggle'),width+': mobile filters toggle');
+   await assertHidden(page.locator('#mapFilters'),width+': filters should start closed');
+   await page.click('#mobileFiltersToggle');
+   await assertVisible(page.locator('#mapFilters'),width+': tapping the filters should open them');
+   await page.click('#mobileFiltersToggle');
+   await assertHidden(page.locator('#mapFilters'),width+': filters should close');
+   await page.locator('#planOverlay [data-house="A40"]').click();
+   await assertVisible(page.locator('#quickHouseCard'),width+': tapping house should reveal compact info');
+   assert.equal(await page.locator('#quickHouseId').textContent(),'Casa A40');
+   assert.match(await page.locator('#quickPrice').textContent(),/Solo vendedores autorizados/,
+    'Public users must not see house prices');
+   const getWidth=()=>page.locator('#mapInner').evaluate(el=>el.getBoundingClientRect().width);
+   const before=await getWidth();
+   await page.locator('#zoomIn').click();
+   const after=await getWidth();
+   assert.ok(after>before*1.09,width+': zoom in must enlarge map');
+   assert.equal((await page.locator('#zoomLabel').textContent()).trim(),'110 %');
+   await page.locator('#zoomOut').click();
+   assert.ok(Math.abs((await getWidth())-before)<4,width+': zoom out must reverse zoom in');
+   await page.locator('#zoomOut').click();
+   assert.ok(await getWidth()<before,width+': zoom out must reduce map');
+   await page.locator('#zoomFit').click();
+   assert.equal((await page.locator('#zoomLabel').textContent()).trim(),'100 %');
+   await page.locator('#quickDetailsButton').click();
+   await assertVisible(page.locator('#houseDetailPanel'),width+': full detail still available');
+   await assertNoPageOverflow(page,width);
+  }
   if(width>=1100){
    await assertVisible(page.locator('#sidebar'),width+': desktop sidebar must be visible');
    await assertVisible(page.locator('#authButton'),width+': desktop sidebar sign-in must be visible');
@@ -142,6 +172,13 @@ async function adminViewport(browser){
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
+  // Administrator must see price in the mobile preview even before opening the full detail.
+  await page.setViewportSize({width:390,height:800});
+  await page.locator('#planOverlay [data-house="A01"]').click();
+  await assertVisible(page.locator('#quickHouseCard'),'Admin mobile quick summary');
+  assert.match(await page.locator('#quickPrice').textContent(),/420\.000\.000/,
+    'Admin mobile quick summary should show the authorized commercial price');
+  await page.setViewportSize({width:900,height:800});
   await page.click('#menuToggle');
   await page.locator('[data-view="reservas"]').waitFor({state:'visible',timeout:4000});
   await assertVisible(page.locator('[data-view="reservas"]'),'Admin reservations in drawer');
