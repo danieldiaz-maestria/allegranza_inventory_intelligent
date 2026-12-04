@@ -1,0 +1,47 @@
+name: Responsive browser checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - styles.css
+      - app.js
+      - assets/isometric.js
+      - scripts/check-responsive.cjs
+      - .github/workflows/responsive.yml
+  pull_request:
+    paths:
+      - index.html
+      - styles.css
+      - app.js
+      - assets/isometric.js
+      - scripts/check-responsive.cjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Chromium viewport and session smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Prepare Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test desktop, laptop, tablet and mobile
+        run: node scripts/check-responsive.cjs
+      - name: Save viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allegranza-responsive-screenshots
+          path: artifacts/responsive/
+          if-no-files-found: ignore
+          retention-days: 7
