@@ -106,6 +106,7 @@ async function publicViewport(browser,width){
      width+': focus must return to menu trigger');
    await page.click('#menuToggle');
    await page.click('#authButton');
+   await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
    await assertHidden(page.locator('#sidebar'),width+': navigating to login must close the drawer');
    await assertVisible(page.locator('#authModal'),width+': sign-in dialog must open');
    await page.keyboard.press('Escape');
@@ -146,6 +147,7 @@ async function adminViewport(browser){
   await assertVisible(page.locator('#logoutButton'),'Admin sign-out in drawer');
   await page.click('[data-view="reservas"]');
   await assertVisible(page.locator('#reservasView'),'Admin navigation must open reservations');
+  await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
   await assertHidden(page.locator('#sidebar'),'Navigating must close the drawer');
   fs.mkdirSync('artifacts/responsive',{recursive:true});
   await page.screenshot({path:'artifacts/responsive/admin-900.png',fullPage:true});
