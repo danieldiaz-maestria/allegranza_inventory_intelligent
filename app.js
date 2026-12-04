@@ -137,10 +137,10 @@ function bind(){
  ui('authButton').onclick=()=>{closeNavigation(false);openAuth('signin')};
  ui('logoutButton').onclick=()=>{closeNavigation(false);logout()};
  ui('headerAuthButton').onclick=()=>openAuth('signin');
- ui('headerLogoutButton').onclick=logout;ui('authClose').onclick=()=>ui('authModal').classList.add('hidden');ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
- ui('authModal').addEventListener('click',e=>{if(e.target===ui('authModal'))ui('authModal').classList.add('hidden')});ui('authForm').onsubmit=submitAuth;
+ ui('headerLogoutButton').onclick=logout;ui('authClose').onclick=closeAuthDialog;ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
+ ui('authModal').addEventListener('click',e=>{if(e.target===ui('authModal'))closeAuthDialog()});ui('authForm').onsubmit=submitAuth;
  ui('actionClose').onclick=()=>ui('actionModal').classList.add('hidden');ui('actionModal').addEventListener('click',e=>{if(e.target===ui('actionModal'))ui('actionModal').classList.add('hidden')});ui('actionConfirm').onclick=performAction;
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){ui('authModal').classList.add('hidden');ui('actionModal').classList.add('hidden')}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!ui('authModal').classList.contains('hidden'))closeAuthDialog();ui('actionModal').classList.add('hidden')}});
 }
 function setView(view){
  if(publicViewer()&&view!=='plano')return notify('Esta sección requiere activación como vendedor o administrador',true);
@@ -625,9 +625,15 @@ function setSessionUI(){
  if(publicMode && state.view!=='plano')setView('plano');
  else if((state.view==='usuarios'||state.view==='actividad'||state.view==='listas'||state.view==='reservas')&&!admin())setView('plano');
 }
+function closeAuthDialog(){
+ ui('authModal').classList.add('hidden');
+ const next=ui('headerLogoutButton').classList.contains('hidden')?ui('headerAuthButton'):ui('headerLogoutButton');
+ if(next&&!next.classList.contains('hidden'))next.focus();
+}
 function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
  ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
  ui('authName').required=mode==='signup';
+ ui('authEmail').focus();
 }
 async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.trim(),password=ui('authPassword').value;ui('authError').classList.add('hidden');ui('authSubmit').disabled=true;try{
  const mode=state.authMode;const redirect='https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify(mode==='signup'?{email,password,data:{display_name:ui('authName').value.trim()}}:{email,password})});
