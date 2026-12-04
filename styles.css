@@ -228,10 +228,10 @@ html{min-width:320px}
     background:#0c1c33;padding:22px 17px 18px;
     z-index:81;overflow-x:hidden;overflow-y:auto;
     transform:translateX(-103%);visibility:hidden;pointer-events:none;
-    transition:transform .24s ease,visibility .24s ease;
+    transition:transform .24s ease,visibility 0s linear .24s;
     box-shadow:18px 0 45px #081b3099
   }
-  .nav-open .sidebar{transform:translateX(0);visibility:visible;pointer-events:auto}
+  .nav-open .sidebar{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .24s ease,visibility 0s}
   .sidebar-brand-row{margin-bottom:5px;padding:0}
   .sidebar .brand{margin:0}
   .sidebar .side-label{display:block;margin:25px 12px 11px}
