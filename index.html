@@ -68,6 +68,7 @@
       <div class="kpi"><div class="kpi-top">VENDIDAS <span class="mini-dot red"></span></div><div class="kpi-value" id="kpiSold">0</div><div class="kpi-foot" id="kpiSoldFoot">Sin ventas confirmadas registradas</div></div>
     </section>
 
+    <div id="commercialAlert" class="notice hidden" role="status"><strong>Ampliación de inventario</strong> <span id="commercialAlertText"></span> <button id="commercialAlertOpen" class="btn btn-outline" type="button">Revisar viviendas</button></div>
     <div id="demoBanner" class="notice"><strong>Vista pública.</strong> Consulta el estado de las 124 viviendas sin precios ni información comercial. Regístrate y confirma tu correo para solicitar que administración te active como vendedor.</div>
 
     <section id="planoView" class="view visible">
@@ -94,7 +95,8 @@
 </div>
           <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label id="listFilterField" class="hidden"><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104.5">104,5 m²</option><option value="108">108 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
           <div class="map-viewport" id="mapViewport">
-            <div class="map-wrap" id="mapWrap">
+            <div id="inventoryPickBar" class="notice hidden"><strong id="inventoryPickCount"></strong> · Azul: seleccionada. <button type="button" class="btn btn-primary" id="inventoryPickConfirm">Habilitar selección</button> <button type="button" class="btn btn-outline" id="inventoryPickCancel">Cancelar</button></div>
+<div class="map-wrap" id="mapWrap">
               <div class="map-inner" id="mapInner">
                 <img id="planImage" src="./assets/plano-allegranza-v04.svg" alt="Implantación v04 de Allegranza con 124 viviendas, G completa según escenario aprobado"/>
                 <svg id="planOverlay" aria-label="Vista isométrica interactiva de las 124 viviendas" viewBox="0 0 1350 1000" xmlns="http://www.w3.org/2000/svg"></svg>
