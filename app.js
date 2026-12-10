@@ -357,6 +357,8 @@ function choose(id){
  refreshMap();
  renderDetail();
 }
+function deliveryEstimate(h){return ({1:'3,5 años',2:'3,5 – 4,5 años',3:'4,5 – 6,5 años',4:'5,5 – 6 años'})[Number(h?.stage)]||'Por definir';}
+function deliveryDetail(h){return '<div class="metric-box" style="margin:12px 0"><small>ENTREGA ESTIMADA · ETAPA '+escaped(h.stage)+'</small><b>'+escaped(deliveryEstimate(h))+'</b></div>';}
 function renderQuickHouse(){
  const h=selectedHouse(),card=ui('quickHouseCard');
  if(!h||state.quickDismissedId===h.id){
@@ -366,6 +368,9 @@ function renderQuickHouse(){
  }
  const status=derivedStatus(h);
  ui('quickHouseId').textContent='Casa '+h.id;
+ let delivery=ui('quickDelivery');
+ if(!delivery){delivery=document.createElement('p');delivery.id='quickDelivery';delivery.style.cssText='margin:8px 0 0;font-size:12px;line-height:1.4;color:#40536a;font-weight:600';card.append(delivery);}
+ delivery.textContent='Entrega estimada · Etapa '+h.stage+': '+deliveryEstimate(h);
  const statusEl=ui('quickHouseStatus');
  statusEl.textContent=statusText(h);
  statusEl.className='status-pill '+status;
@@ -395,7 +400,8 @@ function renderDetail(){
  if(publicViewer()){
   el.innerHTML=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
    <span class="status-pill ${status}">${statusText(h)}</span>
-   <p class="public-only-notice">Vista pública: únicamente se muestra la ubicación y el estado de la vivienda. Los datos comerciales son privados.</p>`;
+   ${deliveryDetail(h)}
+   <p class="public-only-notice">Vista pública: ubicación, estado y plazo estimado de entrega. Los precios y datos comerciales son privados.</p>`;
   return;
  }
  const price=housePrice(h), count=reservationCount(h),mine=myActiveReservation(h);
@@ -408,6 +414,7 @@ function renderDetail(){
    <div class="metric-box"><small>TIPOLOGÍA</small><b>${h.area_m2} m²</b></div>
    ${admin()?`<div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>`:''}
  </div>
+ ${deliveryDetail(h)}
  <div class="price-hero">
   <span>${hiddenPrice?'Precio restringido':'Precio comercial'}</span>
   <strong>${hiddenPrice?'No disponible':shortCOP(price)}</strong>
