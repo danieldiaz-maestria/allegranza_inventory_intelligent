@@ -4,7 +4,7 @@ const API = 'https://kbnxwuznzjeaeocinfeb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_xtmBKV1up_3gR03tcyZiMw_a2LP-TWU';
 const stageColors={1:'#fee487',2:'#c4ee86',3:'#f0aa9c',4:'#a8a8f4'};
 const ui = id => document.getElementById(id);
-const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,quickDismissedId:null,mobileDetailsOpen:false,mapMode:'iso',real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
+const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,quickDismissedId:null,mobileDetailsOpen:false,mapMode:'2d',real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
 const valCOP = number => number == null ? 'Por definir' : '$'+Math.round(Number(number)).toLocaleString('es-CO')+' COP';
 const shortCOP = number => number == null ? 'Sin precio' : '$'+(Number(number)/1e6).toLocaleString('es-CO',{maximumFractionDigits:2})+' M';
 const totalHouses = arr => arr.length;
@@ -185,7 +185,7 @@ function setView(view){
  document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.view===view));
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('visible',e.id===view+'View'));
  const meta={
-  plano:['Plano de Allegranza','Estado actualizado de las 120 viviendas del proyecto.'],
+  plano:['Plano de Allegranza','Estado actualizado de las 124 viviendas del proyecto.'],
   listas:['Listas comerciales','Habilitación secuencial por tipología y seguimiento de las ventas.'],
   catalogo:['Catálogo de viviendas',admin()?'Consulta las viviendas por etapa, tipología, lista y estado.':'Consulta las viviendas por etapa, tipología y estado.'],
   mis:['Mis viviendas','Mis reservas y ventas, actualizadas con la actividad comercial.'],
@@ -252,9 +252,9 @@ function setMapMode(mode){
  ui('mapHeading').textContent=isIso?'Allegranza · vista horizontal':'Plano urbanístico original';
  ui('mapModeLabel').textContent=isIso?
   'Vista horizontal alineada con las manzanas originales · volúmenes esquemáticos.':
-  'Plano original de Allegranza · posiciones verificadas de las 120 viviendas.';
+  'Implantación v04 · 124 viviendas; manzana G representada completa según el escenario aprobado.';
  ui('mapSceneNote').classList.toggle('hidden',!isIso);
- ui('planOverlay').setAttribute('aria-label',isIso?'Vista isométrica interactiva de las 120 viviendas':'Plano 2D interactivo de las 120 viviendas');
+ ui('planOverlay').setAttribute('aria-label',isIso?'Vista isométrica interactiva de las 124 viviendas':'Plano 2D interactivo de las 124 viviendas');
  hideMapTooltip();
  refreshMap();
  setZoom(state.zoom,false);
@@ -270,7 +270,7 @@ function publicBlockHull(points){
  return lower.concat(upper);
 }
 function renderPublicBlockBoundaries(svg,ns){
- for(const name of 'ABCDEFGHI'){
+ for(const name of 'ABCDEFGHIJ'){
   const pts=state.lots.filter(h=>h.id.startsWith(name)&&Number.isFinite(h.x)&&Number.isFinite(h.y)).map(h=>({x:h.x,y:h.y}));
   if(pts.length<3)continue;
   const hull=publicBlockHull(pts);
@@ -648,7 +648,8 @@ async function loadPublic(){
  });
  if(!Array.isArray(publicRows))throw Error('El servicio público no devolvió una lista de viviendas');
  const map=new Map(publicRows.map(x=>[x.id,x]));
- const initial=state.lots.map(x=>({id:x.id,x:x.x,y:x.y}));
+ const mapAsset=await fetch('./assets/lots.json');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
+ const initial=await mapAsset.json();
  state.lots=initial.map(x=>{
    const value=map.get(x.id)?.status||'no_habilitada';
    return fixLot({...x,...map.get(x.id),status:value,enabled:value==='disponible'});
@@ -686,8 +687,10 @@ async function loadRemote(){
    users=[state.profile];
  }
  if(!Array.isArray(houses)||!Array.isArray(reservations))throw Error('Datos comerciales inválidos');
- const positions=new Map(state.lots.map(l=>[l.id,{id:l.id,x:l.x,y:l.y}]));
+ const mapAsset=await fetch('./assets/lots.json');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
+ const positions=new Map((await mapAsset.json()).map(l=>[l.id,l]));
  state.lots=houses.map(h=>fixLot({...positions.get(h.id),...h}));
+ if(state.lots.some(h=>!Number.isFinite(h.x)||!Number.isFinite(h.y)))throw Error('El inventario contiene viviendas sin coordenadas');
  state.reservations=reservations;
  state.prices=prices;state.users=users;
  state.additionalPrice=admin()?Number(settings.find(x=>x.key==='additional_price_cop')?.value_numeric??0)||null:null;
