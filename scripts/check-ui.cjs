@@ -5,8 +5,8 @@ const html=fs.readFileSync('index.html','utf8');
 const ids=['myStatus','myHousesBody','myReserved','mySold','usersList','inviteForm','inviteName','inviteEmail','inviteSubmit','inviteMessage','reloadUsers','passwordModal','passwordForm','newPassword','passwordSubmit','passwordError','authName','authNameLabel','agentColumnHead'];
 for(const id of ids)if(!html.includes('id="'+id+'"'))throw new Error('Falta elemento '+id);
 const houses=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
-if(houses.length!==120||new Set(houses.map(x=>x.id)).size!==120)throw new Error('Inventario inválido');
-console.log('Validación correcta: JavaScript y 120 viviendas');
+if(houses.length!==124||new Set(houses.map(x=>x.id)).size!==124)throw new Error('Inventario inválido');
+console.log('Validación correcta: JavaScript y 124 viviendas');
 
 const js=fs.readFileSync('app.js','utf8');
 const reservationFields=['reservasView','reserveFilterHouse','reserveFilterSeller','reserveFilterStatus','reserveActive','reserveHouses','reserveFull','reservationsBody','reservationAdvisorSelect'];
@@ -16,3 +16,9 @@ for(const fn of ['allegranza_create_reservation','allegranza_release_reservation
 }
 if(!html.includes('data-view="reservas"')||!js.includes('function renderReservations()'))throw new Error('Falta el módulo de reservas');
 console.log('Módulo de reservas: controles y operaciones presentes');
+
+const svg=fs.readFileSync('assets/plano-allegranza-v04.svg','utf8');
+const mapped=[...svg.matchAll(/data-lot="([A-J]\d\d)"/g)].map(m=>m[1]);
+if(mapped.length!==124||new Set(mapped).size!==124||!houses.every(h=>mapped.includes(h.id)&&Number.isFinite(h.x)&&Number.isFinite(h.y)))throw Error('Plano v04 e inventario no coinciden');
+if(!html.includes('./assets/plano-allegranza-v04.svg'))throw Error('El plano anterior sigue activo');
+console.log('Plano v04: 124 posiciones, J incluida y G completa');
