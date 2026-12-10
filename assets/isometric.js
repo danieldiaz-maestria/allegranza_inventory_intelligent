@@ -1,11 +1,11 @@
 /* Allegranza · vista isométrica conceptual.
-   Ubicaciones basadas exclusivamente en las coordenadas originales de los 120 lotes.
+   Ubicaciones basadas exclusivamente en las coordenadas originales de los 124 lotes.
    Los volúmenes son esquemáticos; no representan fachadas, alturas ni calles construidas. */
 (function(){
  'use strict';
  const NS='http://www.w3.org/2000/svg';
  // The actual printed masterplan has a ~36° diagonal main row (A40→A01).
- // Rotate ONLY the presentation coordinates so that the same 120 lots form
+ // Rotate ONLY the presentation coordinates so that the same 124 lots form
  // a horizontal, wider-than-tall masterplan. Never mutate inventory geometry.
  function horizontalLayout(lots){
    const first=lots.find(h=>h.id==='A40'),last=lots.find(h=>h.id==='A01');
@@ -77,7 +77,7 @@
    svg.append(el('rect',{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,fill:'url(#isoGrid)'}));
    const backdrop=el('g',{'aria-hidden':'true'});
    // Neutral plot elevations preserve real spatial grouping without inventing roads or amenities.
-   for(const block of 'ABCDEFGHI'){
+   for(const block of 'ABCDEFGHIJ'){
      const coords=lots.filter(h=>h.id.startsWith(block)&&Number.isFinite(h.x)&&Number.isFinite(h.y)).map(h=>({x:h.x,y:h.y}));
      if(coords.length<3)continue;
      const outline=inflate(hull(coords),28);
