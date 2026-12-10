@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1730" />
-  <meta name="description" content="Allegranza Smart Inventory: gestión interactiva y en tiempo real del inventario de 120 viviendas." />
+  <meta name="description" content="Allegranza Smart Inventory: gestión interactiva y en tiempo real del inventario de 124 viviendas." />
   <title>Allegranza · Inventario inteligente</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -32,7 +32,7 @@
     </nav>
     <div class="side-bottom">
       <div class="secure-tag"><span class="secure-dot"></span><span id="connectionLabel">Vista de demostración</span></div>
-      <div class="side-info">Proyecto residencial<br><strong>120 viviendas · 4 etapas</strong><br>Popayán, Cauca</div>
+      <div class="side-info">Proyecto residencial<br><strong>124 viviendas · 4 etapas</strong><br>Popayán, Cauca</div>
       <button id="authButton" class="btn btn-light btn-full">Iniciar sesión</button>
       <button id="logoutButton" class="btn btn-ghost btn-full hidden">Cerrar sesión</button>
       <p class="side-note">Las X del plano original son referencias gráficas, no ventas confirmadas.</p>
@@ -68,7 +68,7 @@
       <div class="kpi"><div class="kpi-top">VENDIDAS <span class="mini-dot red"></span></div><div class="kpi-value" id="kpiSold">0</div><div class="kpi-foot" id="kpiSoldFoot">Sin ventas confirmadas registradas</div></div>
     </section>
 
-    <div id="demoBanner" class="notice"><strong>Vista pública.</strong> Consulta el estado de las 120 viviendas sin precios ni información comercial. Regístrate y confirma tu correo para solicitar que administración te active como vendedor.</div>
+    <div id="demoBanner" class="notice"><strong>Vista pública.</strong> Consulta el estado de las 124 viviendas sin precios ni información comercial. Regístrate y confirma tu correo para solicitar que administración te active como vendedor.</div>
 
     <section id="planoView" class="view visible">
       <div class="workspace">
@@ -92,12 +92,12 @@
   <span id="mapModeLabel" class="map-mode-caption">Visualización volumétrica conceptual · no sustituye el plano arquitectónico.</span>
   <button id="mobileFiltersToggle" class="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="mapFilters">Filtrar casas <span aria-hidden="true">⌄</span></button>
 </div>
-          <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label id="listFilterField" class="hidden"><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104">104 m²</option><option value="108">108 m²</option><option value="110">110 m²</option><option value="113">113 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
+          <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label id="listFilterField" class="hidden"><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104.5">104,5 m²</option><option value="108">108 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
           <div class="map-viewport" id="mapViewport">
             <div class="map-wrap" id="mapWrap">
               <div class="map-inner isometric-mode" id="mapInner">
-                <img id="planImage" src="./assets/plano-allegranza.webp" alt="Plano urbanístico real de Allegranza con 120 viviendas"/>
-                <svg id="planOverlay" aria-label="Vista isométrica interactiva de las 120 viviendas" viewBox="0 0 1350 1000" xmlns="http://www.w3.org/2000/svg"></svg>
+                <img id="planImage" src="./assets/plano-allegranza.webp" alt="Plano urbanístico real de Allegranza con 124 viviendas"/>
+                <svg id="planOverlay" aria-label="Vista isométrica interactiva de las 124 viviendas" viewBox="0 0 1350 1000" xmlns="http://www.w3.org/2000/svg"></svg>
               </div>
               <div class="map-scene-note" id="mapSceneNote"><span class="scene-note-dot"></span> Representación isométrica esquemática</div>
               <div class="map-house-tooltip hidden" id="mapTooltip" aria-hidden="true"></div>
@@ -129,7 +129,7 @@
       </div>
     </section>
 
-    <section id="listasView" class="view"><div class="section-header"><div><span class="eyebrow teal">REGLA COMERCIAL POR TIPOLOGÍA</span><h2>Avance independiente de cada tipo de casa</h2><p>Cada tipología abre su siguiente lista solamente al agotar el grupo anterior. Administración puede habilitar grupos de forma anticipada.</p></div></div><div id="cohortGrid" class="cohort-grid"></div><p class="section-footnote">La habilitación manual se aplica únicamente a viviendas de esa tipología y lista. Las casas adicionales no tienen lista comercial asignada todavía.</p></section>
+    <section id="listasView" class="view"><div class="section-header"><div><span class="eyebrow teal">CONTROL COMERCIAL GLOBAL</span><h2>Precios e inventario habilitado</h2><p>Los precios avanzan por ventas confirmadas. La administración decide cuándo ampliar el inventario.</p></div></div><div id="cohortGrid" class="cohort-grid"></div><p class="section-footnote">Selecciona las viviendas que deseas habilitar; todas reciben el precio vigente.</p></section>
     <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2>Inventario de las 120 casas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th id="catalogListHead" class="hidden">Lista</th><th>Precio asignado</th><th>Estado</th><th id="agentColumnHead" class="hidden">Asesor responsable</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
     <section id="misView" class="view">
       <div class="section-header"><div><span class="eyebrow teal">MI CARTERA COMERCIAL</span><h2>Mis viviendas</h2>
@@ -213,6 +213,7 @@
   </div>
   <div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
 <script src="./assets/isometric.js" defer></script>
+  <script src="./assets/commercial.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
