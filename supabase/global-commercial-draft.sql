@@ -68,6 +68,7 @@ begin
  if not v_old.enabled and p_new_status in ('disponible','vendida') then
     raise exception 'La vivienda no está habilitada';end if;
  if p_new_status='vendida' then
+   if v_old.status='bloqueada' then raise exception 'Vivienda bloqueada';end if;
    if allegranza_private.global_free_slots()<=0 then raise exception 'Cupo comercial agotado o reservado';end if;
    select price_cop into v_price from public.allegranza_prices where list_no=allegranza_private.global_tier() and area_m2=v_old.area_m2;
    if p_sale_price is not null and p_sale_price<>v_price then raise exception 'El precio vigente ha cambiado. Actualiza la vivienda';end if;
@@ -81,10 +82,10 @@ begin
  where id=p_house_id returning * into v_new;
  insert into public.allegranza_audit(house_id,actor,event,old_status,new_status,note)
  values(p_house_id,v_user,'estado',v_old.status,p_new_status,left(coalesce(p_note,''),500));
- perform allegranza_private.record_global_threshold(v_user);
+ if p_new_status='vendida' then perform allegranza_private.record_global_threshold(v_user);end if;
  return v_new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_sell_reservation(p_reservation_id bigint, p_sale_price numeric DEFAULT NULL::numeric, p_note text DEFAULT NULL::text)
  RETURNS allegranza_houses
@@ -128,7 +129,7 @@ begin
  perform allegranza_private.record_global_threshold(v_user);
  return v_house;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_create_reservation(p_house_id text, p_advisor_id uuid DEFAULT NULL::uuid, p_note text DEFAULT NULL::text)
  RETURNS allegranza_reservations
@@ -181,7 +182,7 @@ begin
    'Reserva #'||v_res.id||' · asesor '||v_assigned||' · '||left(coalesce(p_note,''),350));
  return v_res;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_set_enabled(p_house_id text, p_enabled boolean, p_note text DEFAULT NULL::text)
  RETURNS allegranza_houses
@@ -200,14 +201,14 @@ begin
   if coalesce(v_role,'')<>'admin' then raise exception 'Solo administración puede habilitar viviendas'; end if;
   if exists(select 1 from public.allegranza_houses where id=p_house_id and (delivered or status in ('vendida','reservada'))) then raise exception 'No se puede modificar habilitación de vivienda entregada, reservada o vendida';end if;
   update public.allegranza_houses
-  set enabled=p_enabled,updated_at=now(),updated_by=v_user
+  set enabled=p_enabled,status=case when p_enabled then 'disponible' else 'pendiente' end,updated_at=now(),updated_by=v_user
   where id=p_house_id returning * into v_after;
   if not found then raise exception 'Vivienda inexistente'; end if;
   insert into public.allegranza_audit(house_id,actor,event,note)
   values(p_house_id,v_user,case when p_enabled then 'habilitacion_manual' else 'cierre_manual' end,left(coalesce(p_note,''),500));
   return v_after;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_release_reservation(p_reservation_id bigint, p_note text DEFAULT NULL::text)
  RETURNS allegranza_reservations
@@ -249,7 +250,7 @@ begin
    'Reserva #'||p_reservation_id||' · restantes '||v_count||' · '||left(coalesce(p_note,''),350));
  return v_res;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_reassign_reservation(p_reservation_id bigint, p_advisor_id uuid, p_note text DEFAULT NULL::text)
  RETURNS allegranza_reservations
@@ -290,7 +291,7 @@ begin
  'Reserva #'||p_reservation_id||' · '||v_old_agent||' → '||p_advisor_id||' · '||left(coalesce(p_note,''),250));
  return v_res;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_advisor_snapshot()
  RETURNS jsonb
@@ -323,7 +324,7 @@ begin
  left join public.allegranza_prices p on p.list_no=allegranza_private.global_tier() and p.area_m2=h.area_m2;
  return v_result;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.allegranza_public_snapshot()
  RETURNS jsonb
@@ -340,7 +341,7 @@ AS $function$
     end
  ) order by h.id),'[]'::jsonb)
  from public.allegranza_houses h;
-$function$
+$function$;
 
 REVOKE EXECUTE ON FUNCTION public.allegranza_set_cohort_enabled(smallint,smallint,boolean,text) FROM PUBLIC,anon,authenticated;
 -- Admin API: protected type change and atomic batch enablement.
