@@ -32,17 +32,17 @@ function mockApi(context,role='consulta'){
   }else if(u.pathname.includes('/auth/v1/user')){
    payload={id:USER_ID,email:'prueba@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
   }else if(u.pathname.includes('/rpc/allegranza_advisor_snapshot')){
-   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:110,
+   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:104.5,
       enabled:i<15,status:i<15?'disponible':'pendiente',reservation_count:0,
-      price_cop:i<15?420000000:null}));
+      price_cop:i<15?435000000:null}));
   }else if(u.pathname.endsWith('/allegranza_houses')){
    payload=houses.map((h,i)=>({...h,block:h.id[0],unit_no:i+1,stage:1,
-      area_m2:110,list_no:i<15?0:1,additional:false,plan_marked:false,
+      area_m2:104.5,list_no:i<15?0:1,additional:false,plan_marked:false,
       enabled:i<15,status:i<15?'disponible':'pendiente'}));
   }else if(u.pathname.endsWith('/allegranza_profiles')){
    payload=[profile];
   }else if(u.pathname.endsWith('/allegranza_prices')){
-   payload=[{list_no:0,area_m2:110,price_cop:420000000}];
+   payload=[{list_no:0,area_m2:104.5,price_cop:435000000}];
   }else if(u.pathname.endsWith('/allegranza_settings')){
    payload=[{key:'additional_price_cop',value_numeric:435000000}];
   }
@@ -189,7 +189,7 @@ async function advisorListPrivacy(browser,width){
   assert.match(await page.locator('#detailContent').textContent(),/Precio comercial/,'Seller still sees price');
   if(width<=700){
    await assertVisible(page.locator('#quickHouseCard'),'Seller mobile preview visible');
-   assert.match(await page.locator('#quickPrice').textContent(),/420\.000\.000/,'Seller still sees authorized price');
+   assert.match(await page.locator('#quickPrice').textContent(),/435\.000\.000/,'Seller still sees authorized price');
    await page.click('#menuToggle');
    await page.locator('[data-view="catalogo"]').waitFor({state:'visible'});
   }
@@ -219,13 +219,13 @@ async function adminViewport(browser){
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
-  await assertVisible(page.locator('#listFilterField'),'Admin keeps commercial-list filter');
-  assert.ok(await page.locator('#filterList option').count()>2,'Admin can select commercial lists');
+  await assertHidden(page.locator('#listFilterField'),'Global pricing no longer filters by assigned list');
+  assert.ok(await page.locator('#filterList option').count()>0,'Filter remains structurally available');
   // Administrator must see price in the mobile preview even before opening the full detail.
   await page.setViewportSize({width:390,height:800});
   await page.locator('#planOverlay [data-house="A01"]').click();
   await assertVisible(page.locator('#quickHouseCard'),'Admin mobile quick summary');
-  assert.match(await page.locator('#quickPrice').textContent(),/420\.000\.000/,
+  assert.match(await page.locator('#quickPrice').textContent(),/435\.000\.000/,
     'Admin mobile quick summary should show the authorized commercial price');
   fs.mkdirSync('artifacts/responsive',{recursive:true});
   await page.screenshot({path:'artifacts/responsive/admin-mobile-price-390.png',fullPage:true});
