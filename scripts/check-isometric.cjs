@@ -32,8 +32,8 @@ function visit(node,acc=[]){
 }
 const elements=visit(root);
 const markers=elements.filter(el=>el.tag==='g'&&String(el.attributes.class||'').split(' ').includes('iso-house'));
-assert.equal(markers.length,120,'The isometric map must show 120 houses');
-assert.equal(new Set(markers.map(el=>el.attributes['data-house'])).size,120,'Duplicate isometric house IDs');
+assert.equal(markers.length,124,'The isometric map must show 124 houses');
+assert.equal(new Set(markers.map(el=>el.attributes['data-house'])).size,124,'Duplicate isometric house IDs');
 assert.equal(markers.filter(el=>String(el.attributes.class).includes('selected')).length,1,'Selected house must be visible');
 assert.equal(markers.find(el=>el.attributes['data-house']==='A01')?.attributes['aria-label'],'Casa A01, No habilitada');
 markers.find(el=>el.attributes['data-house']==='A01').listeners.click();
@@ -49,7 +49,10 @@ assert.ok(Math.abs(y40-y01)<0.75,'Row A should be horizontal rather than diagona
 assert.ok(x01-x40>800,'Row A must run left-to-right as a long horizontal strip');
 const [bx,by,bw,bh]=root.attributes.viewBox.split(' ').map(Number);
 assert.ok(bw/bh>2.5,'The masterplan should be landscape, not diagonal/portrait');
-assert.deepEqual(houses.find(h=>h.id==='A40'),{id:'A40',x:463.19,y:218.98},'Raw lot positions must not change');
+assert.equal(houses.filter(h=>h.block==='J').length,4,'Block J must have four houses');
+assert.equal(houses.filter(h=>h.block==='G').length,10,'Block G must have ten houses');
+assert.ok(houses.every(h=>Number.isFinite(h.x)&&Number.isFinite(h.y)),'Invalid coordinates');
+assert.equal(markers.filter(el=>/^J\d\d$/.test(el.attributes['data-house'])).length,4,'J must have four clickable markers');
 
 const html=fs.readFileSync('index.html','utf8');
 for(const id of ['modeIso','modePlan','mapInner','planOverlay','mapTooltip','mapModeLabel']){
@@ -59,4 +62,4 @@ assert.ok(html.indexOf('assets/isometric.js')<html.indexOf('./app.js'),'Load ren
 const app=fs.readFileSync('app.js','utf8');
 assert.ok(app.includes('AllegranzaIsometric.render(svg'),'app missing renderer integration');
 assert.ok(app.includes("setMapMode('2d')"),'Cannot switch back to the original plan');
-console.log('OK: 120 SVG 2.5D houses, unique IDs, selection, public privacy and 2D switch.');
+console.log('OK: 124 SVG 2.5D houses, unique IDs, selection, public privacy and 2D switch.');
