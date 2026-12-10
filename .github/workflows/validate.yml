@@ -1,7 +1,7 @@
 name: Validate Allegranza
 on:
   push:
-    branches: [main]
+    branches: [main, feature/inventario-precios-globales]
   pull_request:
 jobs:
   validate:
@@ -12,5 +12,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate JavaScript and the inventory
-        run: node scripts/check-ui.cjs
+        run: |
+          node scripts/check-ui.cjs
           node scripts/check-isometric.cjs
+          node scripts/check-commercial.cjs
