@@ -1,7 +1,7 @@
 Deno.serve(async(req)=>{
-const headers={"Access-Control-Allow-Origin":"https://danieldiaz-maestria.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const reply=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
-if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+if(req.method==="OPTIONS")return new Response("ok",{status:200,headers});
 if(req.method!=="POST")return reply({error:"Método no permitido"},405);
 try{
 const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),key=Deno.env.get("RESEND_API_KEY");
