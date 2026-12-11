@@ -1,8 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 Deno.serve(async (req: Request) => {
- const cors = {"Access-Control-Allow-Origin":"https://danieldiaz-maestria.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+ const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
  const respond=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:cors});
- if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ if(req.method==="OPTIONS")return new Response("ok",{status:200,headers:cors});
  if(req.method!=="POST")return respond({error:"Method not allowed"},405);
  const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),key=Deno.env.get("RESEND_API_KEY");
  if(!url||!service||!key)return respond({error:"Notification configuration missing"},503);
