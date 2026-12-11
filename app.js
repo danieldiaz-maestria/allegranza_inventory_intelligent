@@ -722,7 +722,18 @@ async function loadRemote(){
  if(state.view==='actividad')renderAudit();
  initRealtime();
 }
+function syncNotificationPanel(){
+ let panel=ui('notificationTestPanel');
+ if(!panel){
+  panel=document.createElement('section');panel.id='notificationTestPanel';panel.className='panel hidden';panel.style.cssText='padding:14px;margin:12px 0;';
+  panel.innerHTML='<h3 style="margin:0 0 8px">Notificaciones</h3><p>Prueba de correo a danieldiaz@unicauca.edu.co. No modifica el inventario.</p><button type="button" class="btn btn-primary" id="sendTestNotification">Enviar correo de prueba</button><p id="notificationTestResult" role="status" aria-live="polite" style="overflow-wrap:anywhere"></p>';
+  ui('demoBanner').after(panel);
+  ui('sendTestNotification').onclick=async()=>{if(!admin())return;const b=ui('sendTestNotification'),result=ui('notificationTestResult');b.disabled=true;result.textContent='Enviando correo de prueba…';try{await verifyToken();const data=await remoteRequest('/functions/v1/allegranza-mail-test',{method:'POST',body:'{}'});result.textContent=data?.ok?'Resend aceptó el correo. ID: '+data.id+'. Revisa tu bandeja de entrada.':'Respuesta inesperada del servicio.';}catch(e){result.textContent='Error: '+e.message;}finally{b.disabled=false;}};
+ }
+ panel.classList.toggle('hidden',!admin());if(!admin())ui('notificationTestResult').textContent='';
+}
 function setSessionUI(){
+ syncNotificationPanel();
  const logged=Boolean(state.session),publicMode=publicViewer();
  document.body.classList.toggle('public-mode',publicMode);
  syncListFilter();
