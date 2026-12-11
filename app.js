@@ -486,7 +486,7 @@ function renderDetail(){
    if(count===0 && globalCommercial().available>0)html+=`<button class="btn btn-outline" data-act="reservada" data-house="${h.id}">Confirmar reserva</button>`;
    if(count===0&&globalCommercial().available>0)html+=`<button class="btn btn-primary" data-act="vendida" data-house="${h.id}">Confirmar venta directa</button>`;
   }
-  if(false)html+=`<button class="btn btn-danger" data-act="disponible" data-house="${h.id}">Revertir venta</button>`;
+  if(admin()&&!h.delivered&&status==='vendida')html+=`<button class="btn btn-danger" data-act="reverse-sale" data-house="${h.id}">Devolver venta</button>`;
   if(admin()&&!h.delivered&&status!=='bloqueada'&&status!=='separada'&&count===0&&status!=='vendida')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
   html+='</div>';
  }
@@ -820,12 +820,13 @@ function openAction(target,act){
   'release-reservation':'Liberar reserva #'+res?.id,
   'reassign-reservation':'Reasignar reserva #'+res?.id,
   'sell-reservation':'Confirmar venta con reserva #'+res?.id,
-  disponible:'Revertir venta',
+  'reverse-sale':'Devolver venta',
   bloqueada:'Bloquear vivienda',
   toggle:house?.enabled?'Deshabilitar vivienda':'Habilitar vivienda',
   'open-cohort':'Habilitar siguiente grupo','close-cohort':'Cerrar grupo'
  })[act]||'Modificar estado';
  ui('actionDescription').textContent=heading+' · '+(
+  act==='reverse-sale'?'La casa volverá a estar disponible al precio comercial vigente. Escribe el motivo de la devolución; se conservará el historial de la venta.':
   act==='reservada'?'La reserva ocupa un cupo comercial por vivienda. Máximo tres reservas de distintos vendedores sobre la misma casa.':
   act==='sell-reservation'?'La reserva seleccionada se convierte en venta y las demás reservas de esta casa se cierran.':
   'Confirma la operación. Quedará registrada en el historial.'
@@ -859,6 +860,10 @@ async function performAction(){
    const price=Number(ui('salePriceInput').value);
    if(!(price>0))throw Error('Escribe un precio de venta válido');
    body={p_reservation_id:Number(reservationId),p_sale_price:price,p_note:note};
+  }else if(act==='reverse-sale'){
+   if(!admin())throw Error('Solo administración puede devolver ventas');
+   if(!note)throw Error('Escribe el motivo de la devolución');
+   rpc='allegranza_reverse_sale';body={p_house_id:houseId,p_note:note};
   }else if(act==='toggle'){
    const h=state.lots.find(x=>x.id===houseId);
    rpc='allegranza_set_enabled';body={p_house_id:houseId,p_enabled:!h.enabled,p_note:note};
