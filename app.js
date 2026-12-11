@@ -18,8 +18,10 @@ function stateRole(){return state.profile?.role ?? 'consulta'}
 function editable(){return Boolean(state.session&&state.profile?.active && ['admin','asesor'].includes(stateRole()))}
 function admin(){return Boolean(state.session&&state.profile?.active && stateRole()==='admin')}
 function publicViewer(){return !admin()&&!advisor()}
+function excludedHouse(h){return h.status==='bloqueada'&&!h.delivered;}
+function visibleInventory(){return state.lots.filter(h=>!excludedHouse(h));}
 function housePrice(h){
- if(publicViewer()||!h)return null;
+ if(publicViewer()||!h||excludedHouse(h))return null;
  if(advisor())return h.enabled&&h.price_cop!=null?Number(h.price_cop):null;
  if(derivedStatus(h)==='separada'&&h.hold_price!=null)return Number(h.hold_price);
  if(h.status==='vendida'&&h.agreed_price_cop!=null)return Number(h.agreed_price_cop);
@@ -306,7 +308,7 @@ function refreshMap(){
  const ns='http://www.w3.org/2000/svg';
  if(state.inventoryPick===null&&state.mapMode==='iso'&&window.AllegranzaIsometric){
   window.AllegranzaIsometric.render(svg,{
-   lots:state.lots,
+   lots:admin()?state.lots:visibleInventory(),
    selected:state.selected,
    matches:passes,
    status:derivedStatus,
@@ -318,7 +320,7 @@ function refreshMap(){
   return;
  }
  svg.setAttribute('viewBox','0 0 1350 1000');
- for(const h of state.lots){
+ for(const h of (admin()?state.lots:visibleInventory())){
   const g=document.createElementNS(ns,'g');
   const picking=state.inventoryPick!==null;const picked=picking?state.inventoryPick.has(h.id):h.id===state.selected;
   g.setAttribute('class','house-pin '+((picking?!eligibleForInventory(h):!passes(h))?'ignored':'')+(picked?' picked':''));
@@ -348,6 +350,7 @@ function refreshMap(){
  }
 }
 function choose(id){
+ if(!admin()&&excludedHouse(state.lots.find(h=>h.id===id)||{}))return;
  if(admin()&&state.inventoryPick!==null){const h=state.lots.find(x=>x.id===id);if(!eligibleForInventory(h))return notify('Esta vivienda no se puede habilitar',true);state.inventoryPick.has(id)?state.inventoryPick.delete(id):state.inventoryPick.add(id);renderInventoryPicker();refreshMap();return;}
  state.selected=id;
  state.quickDismissedId=null;
@@ -362,7 +365,7 @@ function deliveryEstimate(h){return ({1:'3,5 años',2:'3,5 – 4,5 años',3:'4,5
 function deliveryDetail(h){return '<div class="metric-box" style="margin:12px 0"><small>ENTREGA ESTIMADA · ETAPA '+escaped(h.stage)+'</small><b>'+escaped(deliveryEstimate(h))+'</b></div>';}
 function renderQuickHouse(){
  const h=selectedHouse(),card=ui('quickHouseCard');
- if(!h||state.quickDismissedId===h.id){
+ if(!h||(!admin()&&excludedHouse(h))||state.quickDismissedId===h.id){
   card.classList.add('hidden');
   ui('quickPrice').textContent='';
   return;
@@ -403,6 +406,7 @@ function renderDetail(){
  ui('detailNumber').textContent=h?.id??'—';
  if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic en el plano para consultar la casa y su estado.</p></div>';return}
  const status=derivedStatus(h);
+ if(!admin()&&excludedHouse(h)){el.innerHTML='<p>Vivienda fuera del inventario comercial.</p>';return;}
  if(publicViewer()){
   el.innerHTML=`<h2 class="detail-title">Casa ${escaped(h.id)}</h2>
    <span class="status-pill ${status}">${statusText(h)}</span>
@@ -470,7 +474,7 @@ function renderDetail(){
  }
  if(editable()){
   html+='<div class="detail-section-title">Acciones autorizadas</div><div class="detail-actions">';
-  if(admin()&&!h.delivered&&!['vendida','reservada','separada'].includes(status))html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
+  if(admin()&&!h.delivered&&!['vendida','reservada','separada','bloqueada'].includes(status))html+=`<button class="btn ${h.enabled?'btn-warning':'btn-outline'}" data-act="toggle" data-house="${h.id}">${h.enabled?'Deshabilitar':'Habilitar'}</button>`;
   if(admin()&&!h.delivered&&!['vendida','reservada','separada'].includes(status))html+=`<button class="btn btn-outline" id="editTypology">Cambiar a ${h.area_m2===108?'medianera':'esquinera'}</button>`;
   if(h.enabled&&!h.delivered&&status==='disponible'){
    if(globalCommercial().available>0)html+=holdButton('separate','Separar vivienda (48 h)');
@@ -487,6 +491,7 @@ function renderDetail(){
    if(count===0&&globalCommercial().available>0)html+=`<button class="btn btn-primary" data-act="vendida" data-house="${h.id}">Confirmar venta directa</button>`;
   }
   if(admin()&&!h.delivered&&status==='vendida')html+=`<button class="btn btn-danger" data-act="reverse-sale" data-house="${h.id}">Devolver venta</button>`;
+  if(admin()&&!h.delivered&&status==='bloqueada')html+=`<button class="btn btn-primary" data-act="unblock-house" data-house="${h.id}">Desbloquear vivienda</button>`;
   if(admin()&&!h.delivered&&status!=='bloqueada'&&status!=='separada'&&count===0&&status!=='vendida')html+=`<button class="btn btn-warning" data-act="bloqueada" data-house="${h.id}">Bloquear</button>`;
   html+='</div>';
  }
@@ -499,7 +504,7 @@ function renderDetail(){
  const assign=ui('assignAgentButton');
  if(assign)assign.onclick=()=>assignAdvisorToHouse(h.id,ui('agentAssignment').value);
 }
-function renderKPIs(){const all=state.lots;const nums={disponible:0,reservada:0,vendida:0};for(let h of all){let s=derivedStatus(h);if(nums[s]!=null)nums[s]++}ui('kpiTotal').textContent=all.length;ui('kpiAvailable').textContent=nums.disponible;ui('kpiReserved').textContent=nums.reservada;ui('kpiSold').textContent=nums.vendida;ui('kpiSoldFoot').textContent=nums.vendida?((nums.vendida/all.length)*100).toFixed(1).replace('.',',')+' % de las 124 viviendas':'Sin ventas confirmadas registradas';}
+function renderKPIs(){const all=visibleInventory();const total=all.length;const side=ui('dynamicHousingTotal');if(side)side.textContent=total+' viviendas · 4 etapas';const heading=ui('dynamicCatalogTitle');if(heading)heading.textContent='Inventario de las '+total+' casas';const caption=ui('dynamicMapCaption');if(caption)caption.textContent='Explora las '+total+' casas y consulta su estado comercial.';if(state.view==='plano')ui('viewSubtitle').textContent='Estado actualizado de las '+total+' viviendas del proyecto.';const nums={disponible:0,reservada:0,vendida:0};for(let h of all){let s=derivedStatus(h);if(nums[s]!=null)nums[s]++}ui('kpiTotal').textContent=all.length;ui('kpiAvailable').textContent=nums.disponible;ui('kpiReserved').textContent=nums.reservada;ui('kpiSold').textContent=nums.vendida;ui('kpiSoldFoot').textContent=nums.vendida?((nums.vendida/all.length)*100).toFixed(1).replace('.',',')+' % de las '+total+' viviendas':'Sin ventas confirmadas registradas';}
 function renderCohorts(){
  const grid=ui('cohortGrid');grid.replaceChildren();if(!admin())return;
  const c=globalCommercial(), eligible=state.lots.filter(eligibleForInventory);
@@ -518,7 +523,7 @@ function renderCatalog(){
  if(publicViewer()){body.innerHTML='<tr><td colspan="5">El inventario comercial requiere activación como vendedor.</td></tr>';return;}
  const search=ui('tableSearch').value.trim().toUpperCase(),status=ui('tableStatus').value;
  ui('agentColumnHead').classList.toggle('hidden',!admin());
- for(const h of state.lots.filter(h=>(!search||h.id.includes(search))&&(!status||derivedStatus(h)===status))){
+ for(const h of visibleInventory().filter(h=>(!search||h.id.includes(search))&&(!status||derivedStatus(h)===status))){
   const row=document.createElement('tr');
   const displayPrice=housePrice(h);
   const priceLabel=advisor()&&!h.enabled?'Restringido':shortCOP(displayPrice);
@@ -822,6 +827,7 @@ function openAction(target,act){
   'sell-reservation':'Confirmar venta con reserva #'+res?.id,
   'reverse-sale':'Devolver venta',
   bloqueada:'Bloquear vivienda',
+  'unblock-house':'Desbloquear vivienda',
   toggle:house?.enabled?'Deshabilitar vivienda':'Habilitar vivienda',
   'open-cohort':'Habilitar siguiente grupo','close-cohort':'Cerrar grupo'
  })[act]||'Modificar estado';
@@ -860,6 +866,9 @@ async function performAction(){
    const price=Number(ui('salePriceInput').value);
    if(!(price>0))throw Error('Escribe un precio de venta válido');
    body={p_reservation_id:Number(reservationId),p_sale_price:price,p_note:note};
+  }else if(act==='unblock-house'){
+   if(!admin())throw Error('Solo administración');
+   rpc='allegranza_unblock_house';body={p_house_id:houseId,p_note:note};
   }else if(act==='reverse-sale'){
    if(!admin())throw Error('Solo administración puede devolver ventas');
    if(!note)throw Error('Escribe el motivo de la devolución');
