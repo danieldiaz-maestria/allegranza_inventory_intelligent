@@ -1,11 +1,11 @@
 Deno.serve(async(req)=>{
-const headers={"Access-Control-Allow-Origin":"https://danieldiaz-maestria.github.io","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json"};
+const headers={"Access-Control-Allow-Origin":"https://danieldiaz-maestria.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
 const reply=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
 if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
 if(req.method!=="POST")return reply({error:"Método no permitido"},405);
 try{
 const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),key=Deno.env.get("RESEND_API_KEY");
-const token=req.headers.get("Authorization");if(!token)return reply({error:"Inicia sesión"},401);
+const token=req.headers.get("Authorization");if(!token||!/^Bearer\s+\S+$/i.test(token))return reply({error:"Inicia sesión"},401);
 const session=await fetch(url+"/auth/v1/user",{headers:{apikey:service,Authorization:token}});if(!session.ok)return reply({error:"Sesión inválida"},401);
 const user=await session.json();const profile=await fetch(url+"/rest/v1/allegranza_profiles?select=role,active&user_id=eq."+encodeURIComponent(user.id),{headers:{apikey:service,Authorization:"Bearer "+service}});
 if(!profile.ok)return reply({error:"No se pudo verificar el perfil"},503);
