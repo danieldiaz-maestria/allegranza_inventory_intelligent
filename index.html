@@ -32,7 +32,7 @@
     </nav>
     <div class="side-bottom">
       <div class="secure-tag"><span class="secure-dot"></span><span id="connectionLabel">Vista de demostración</span></div>
-      <div class="side-info">Proyecto residencial<br><strong>124 viviendas · 4 etapas</strong><br>Popayán, Cauca</div>
+      <div class="side-info">Proyecto residencial<br><strong id="dynamicHousingTotal">124 viviendas · 4 etapas</strong><br>Popayán, Cauca</div>
       <button id="authButton" class="btn btn-light btn-full">Iniciar sesión</button>
       <button id="logoutButton" class="btn btn-ghost btn-full hidden">Cerrar sesión</button>
       <p class="side-note">Las X del plano original son referencias gráficas, no ventas confirmadas.</p>
@@ -76,7 +76,7 @@
         <div class="panel map-panel">
           <div class="panel-heading map-heading">
   <div><span class="eyebrow teal">MASTERPLAN INTERACTIVO</span><h2 id="mapHeading">Allegranza en perspectiva</h2>
-    <p class="map-heading-caption">Explora las 124 casas, selecciona una vivienda y consulta su estado comercial.</p></div>
+    <p id="dynamicMapCaption" class="map-heading-caption">Explora las 124 casas, selecciona una vivienda y consulta su estado comercial.</p></div>
   <div class="heading-end"><button class="control-btn" id="resetFilters">Limpiar filtros</button><button class="control-btn" id="zoomReset" title="Volver a escala normal">Restablecer zoom</button></div>
 </div>
 <div class="map-mode-toolbar">
@@ -132,7 +132,7 @@
     </section>
 
     <section id="listasView" class="view"><div class="section-header"><div><span class="eyebrow teal">CONTROL COMERCIAL GLOBAL</span><h2>Precios e inventario habilitado</h2><p>Los precios avanzan por ventas confirmadas. La administración decide cuándo ampliar el inventario.</p></div></div><div id="cohortGrid" class="cohort-grid"></div><p class="section-footnote">Selecciona las viviendas que deseas habilitar; todas reciben el precio vigente.</p></section>
-    <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2>Inventario de las 124 casas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="separada">Separadas</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th id="catalogListHead" class="hidden">Lista</th><th>Precio asignado</th><th>Estado</th><th id="agentColumnHead" class="hidden">Asesor responsable</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
+    <section id="catalogoView" class="view"><div class="section-header"><div><span class="eyebrow teal">CATÁLOGO DE VIVIENDAS</span><h2 id="dynamicCatalogTitle">Inventario de viviendas</h2><p>Selecciona una fila para ver su ficha y localizarla en el plano.</p></div></div><div class="panel table-panel"><div class="table-toolbar"><input id="tableSearch" placeholder="Buscar por manzana o casa…" /><select id="tableStatus"><option value="">Todos los estados</option><option value="disponible">Disponibles</option><option value="separada">Separadas</option><option value="reservada">Reservadas</option><option value="vendida">Vendidas</option><option value="no_habilitada">No habilitadas</option></select></div><div class="table-scroller"><table class="inventory-table"><thead><tr><th>Vivienda</th><th>Etapa</th><th>Área</th><th id="catalogListHead" class="hidden">Lista</th><th>Precio asignado</th><th>Estado</th><th id="agentColumnHead" class="hidden">Asesor responsable</th></tr></thead><tbody id="inventoryBody"></tbody></table></div></div></section>
     <section id="misView" class="view">
       <div class="section-header"><div><span class="eyebrow teal">MI CARTERA COMERCIAL</span><h2>Mis viviendas</h2>
       <p>Reservas y ventas bajo tu responsabilidad. Selecciona una vivienda para ver su ficha y ubicación.</p></div></div>
