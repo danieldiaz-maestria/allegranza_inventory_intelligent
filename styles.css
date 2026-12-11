@@ -446,3 +446,5 @@ html{min-width:320px}
   }
   #mapInner,#planOverlay{touch-action:pan-x pan-y}
 }
+
+.status-pill.separada{background:#dbeafe;color:#1d4ed8}.status-key.separated{background:#3b82f6}
