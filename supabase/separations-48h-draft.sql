@@ -373,13 +373,13 @@ CREATE EXTENSION IF NOT EXISTS pg_cron;
 SELECT cron.schedule('allegranza-expire-holds','* * * * *','SELECT allegranza_private.expire_holds()');
 
 ALTER TABLE allegranza_private.commercial_mail ADD COLUMN claimed_until timestamptz;
-CREATE OR REPLACE FUNCTION public.allegranza_claim_mail() RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+CREATE OR REPLACE FUNCTION public.allegranza_claim_mail() RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $mail$
 DECLARE result jsonb; BEGIN
  WITH candidate AS (SELECT id FROM allegranza_private.commercial_mail WHERE sent_at IS NULL AND (claimed_until IS NULL OR claimed_until<=now()) AND attempts<10 ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED),
  claimed AS (UPDATE allegranza_private.commercial_mail m SET claimed_until=now()+interval '5 minutes',attempts=attempts+1 FROM candidate c WHERE m.id=c.id RETURNING m.*)
  SELECT coalesce(jsonb_agg(to_jsonb(c)||jsonb_build_object('actor_name',coalesce(p.display_name,p.email,'Usuario'))),'[]'::jsonb) INTO result FROM claimed c LEFT JOIN public.allegranza_profiles p ON p.user_id=c.actor;
- RETURN result; END $;
-CREATE OR REPLACE FUNCTION public.allegranza_finish_mail(p_id bigint,p_sent boolean) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path='' AS $ UPDATE allegranza_private.commercial_mail SET sent_at=CASE WHEN p_sent THEN now() ELSE sent_at END,claimed_until=CASE WHEN p_sent THEN NULL ELSE now()+interval '5 minutes' END WHERE id=p_id AND sent_at IS NULL $;
+ RETURN result; END $mail$;
+CREATE OR REPLACE FUNCTION public.allegranza_finish_mail(p_id bigint,p_sent boolean) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path='' AS $mail$ UPDATE allegranza_private.commercial_mail SET sent_at=CASE WHEN p_sent THEN now() ELSE sent_at END,claimed_until=CASE WHEN p_sent THEN NULL ELSE now()+interval '5 minutes' END WHERE id=p_id AND sent_at IS NULL $mail$;
 REVOKE ALL ON FUNCTION public.allegranza_claim_mail(),public.allegranza_finish_mail(bigint,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.allegranza_claim_mail(),public.allegranza_finish_mail(bigint,boolean) TO service_role;
 
