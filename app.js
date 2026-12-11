@@ -194,7 +194,7 @@ function setView(view){
   catalogo:['Catálogo de viviendas',admin()?'Consulta las viviendas por etapa, tipología, lista y estado.':'Consulta las viviendas por etapa, tipología y estado.'],
   mis:['Mis viviendas','Mis reservas y ventas, actualizadas con la actividad comercial.'],
   usuarios:['Vendedores y usuarios','Aprueba solicitudes de vendedor y administra sus permisos.'],
-  reservas:['Gestión de reservas','Reservas simultáneas, vendedores responsables y control de cupos (máximo 3 por casa).'],
+  reservas:['Gestión de reservas','Una reserva activa por vivienda, vendedor responsable y control de cupos.'],
   actividad:['Auditoría comercial','Registro de cambios en las ventas, reservas y habilitaciones.']
  };
  ui('viewTitle').textContent=meta[view][0];ui('viewSubtitle').textContent=meta[view][1];
@@ -427,16 +427,16 @@ function renderDetail(){
   <div class="price-note">${hiddenPrice?'La vivienda aún no está habilitada.':valCOP(price)}</div>
  </div>
  <div class="reserve-capacity">
-   <span>Reservas activas</span><strong>${count} / 3</strong>
-   <div class="reserve-capacity-track"><span style="width:${Math.min(100,count/3*100)}%"></span></div>
-   <small>${count>=3?'Cupo de reservas completo.':'Quedan '+(3-count)+' cupo(s) para reservar.'}</small>
+   <span>Reservas activas</span><strong>${count} / 1</strong>
+   <div class="reserve-capacity-track"><span style="width:${Math.min(100,count*100)}%"></span></div>
+   <small>${count>=1?'La vivienda tiene una reserva activa.':'Sin reserva activa.'}</small>
  </div>`;
  if(admin()){
    html+='<div class="detail-section-title">Evolución comercial por listas</div><div class="price-grid">';
    for(let i=0;i<7;i++)html+=`<div class="price-list-item ${globalCommercial().tier===i?'active':''}"><small>Lista ${i}</small><strong>${shortCOP(getPrice(i,h.area_m2))}</strong></div>`;
    html+='</div>';
  }
- if(h.status==='vendida'){
+ if(h.status==='vendida'&&!h.delivered){
    html+='<div class="detail-section-title">Responsable de venta</div><div class="agent-info"><strong>'+escaped(admin()?sellerName(h.agent_id):h.agent_id===myId()?'Tú':'Venta registrada')+'</strong></div>';
    if(admin()&&activeSellers().length){
      html+='<div class="agent-assign"><label for="agentAssignment">Reasignar responsable de venta</label><select id="agentAssignment"><option value="">Seleccionar asesor</option>';
@@ -558,7 +558,7 @@ function renderReservations(){
  for(const r of active)countByHouse.set(r.house_id,(countByHouse.get(r.house_id)||0)+1);
  ui('reserveActive').textContent=active.length;
  ui('reserveHouses').textContent=countByHouse.size;
- ui('reserveFull').textContent=[...countByHouse.values()].filter(n=>n>=3).length;
+ ui('reserveFull').textContent=[...countByHouse.values()].filter(n=>n>=1).length;
  const sellers=ui('reserveFilterSeller'),prior=sellers.value;
  sellers.replaceChildren();
  const first=document.createElement('option');first.value='';first.textContent='Todos los vendedores';sellers.appendChild(first);
@@ -579,7 +579,7 @@ function renderReservations(){
     `<button type="button" class="btn btn-outline" data-res-action="release-reservation">Liberar</button>
        <button type="button" class="btn btn-outline" data-res-action="reassign-reservation">Reasignar</button>
        <button type="button" class="btn btn-primary" data-res-action="sell-reservation">Confirmar venta</button>`:'';
-  tr.innerHTML=`<td><strong>${escaped(r.house_id)}</strong><small class="reserve-small">${count}/3 activas</small></td>
+  tr.innerHTML=`<td><strong>${escaped(r.house_id)}</strong><small class="reserve-small">${count}/1 activa</small></td>
    <td>${escaped(sellerName(r.advisor_id))}</td>
    <td><span class="status-pill ${color}">${escaped(statusNames[r.status]||r.status)}</span></td>
    <td>#${r.id}</td><td>${escaped(showDate(r.created_at))}</td>
@@ -792,7 +792,7 @@ function openAction(target,act){
  const houseId=isReservation?res.house_id:target;
  const house=state.lots.find(h=>h.id===houseId);
  if(!house&&!houseId.startsWith('segment:'))return notify('Casa no encontrada',true);
- if(act==='reservada'&&house&&(reservationCount(house)>=3||myActiveReservation(house)))return notify('No puedes añadir otra reserva a esta casa',true);
+ if(act==='reservada'&&house&&(reservationCount(house)>=1||myActiveReservation(house)))return notify('No puedes añadir otra reserva a esta casa',true);
  state.pendingAction={houseId,act,reservationId:res?.id??null};
  ui('actionError').classList.add('hidden');
  ui('actionNote').value='';
@@ -827,7 +827,7 @@ function openAction(target,act){
  })[act]||'Modificar estado';
  ui('actionDescription').textContent=heading+' · '+(
   act==='reverse-sale'?'La casa volverá a estar disponible al precio comercial vigente. Escribe el motivo de la devolución; se conservará el historial de la venta.':
-  act==='reservada'?'La reserva ocupa un cupo comercial por vivienda. Máximo tres reservas de distintos vendedores sobre la misma casa.':
+  act==='reservada'?'La reserva ocupa un cupo comercial y asigna un único vendedor responsable.':
   act==='sell-reservation'?'La reserva seleccionada se convierte en venta y las demás reservas de esta casa se cierran.':
   'Confirma la operación. Quedará registrada en el historial.'
  );
