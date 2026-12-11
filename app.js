@@ -504,7 +504,32 @@ function renderDetail(){
  const assign=ui('assignAgentButton');
  if(assign)assign.onclick=()=>assignAdvisorToHouse(h.id,ui('agentAssignment').value);
 }
-function renderKPIs(){const all=visibleInventory();const total=all.length;const side=ui('dynamicHousingTotal');if(side)side.textContent=total+' viviendas · 4 etapas';const heading=ui('dynamicCatalogTitle');if(heading)heading.textContent='Inventario de las '+total+' casas';const caption=ui('dynamicMapCaption');if(caption)caption.textContent='Explora las '+total+' casas y consulta su estado comercial.';if(state.view==='plano')ui('viewSubtitle').textContent='Estado actualizado de las '+total+' viviendas del proyecto.';const nums={disponible:0,reservada:0,vendida:0};for(let h of all){let s=derivedStatus(h);if(nums[s]!=null)nums[s]++}ui('kpiTotal').textContent=all.length;ui('kpiAvailable').textContent=nums.disponible;ui('kpiReserved').textContent=nums.reservada;ui('kpiSold').textContent=nums.vendida;ui('kpiSoldFoot').textContent=nums.vendida?((nums.vendida/all.length)*100).toFixed(1).replace('.',',')+' % de las '+total+' viviendas':'Sin ventas confirmadas registradas';}
+function setMetricRing(id,count,total){
+ const value=ui(id);if(!value)return;
+ const n=Math.max(0,Number(count)||0),base=Math.max(0,Number(total)||0),pct=base?Math.min(100,n/base*100):0;
+ value.textContent=n;
+ const card=value.closest('.metric-ring');if(!card)return;
+ const arc=card.querySelector('.ring-arc'),percent=card.querySelector('.ring-percent'),unit=card.querySelector('.ring-unit');
+ if(arc){arc.setAttribute('stroke-dasharray',pct+' 100');arc.style.opacity=pct>0?'1':'0';}
+ if(percent)percent.textContent=pct.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+ if(unit)unit.textContent=n===1?' vivienda':' viviendas';
+ card.setAttribute('aria-label',card.dataset.metricLabel+': '+n+' de '+base+' viviendas ('+pct.toFixed(1)+'%)');
+}
+function renderKPIs(){
+ const all=visibleInventory(),total=all.length,nums={disponible:0,separada:0,reservada:0,vendida:0,no_habilitada:0};
+ for(const h of all){const status=derivedStatus(h);if(status in nums)nums[status]++;}
+ const side=ui('dynamicHousingTotal');if(side)side.textContent=total+' viviendas · 4 etapas';
+ const heading=ui('dynamicCatalogTitle');if(heading)heading.textContent='Inventario de las '+total+' casas';
+ const caption=ui('dynamicMapCaption');if(caption)caption.textContent='Explora las '+total+' casas y consulta su estado comercial.';
+ if(state.view==='plano')ui('viewSubtitle').textContent='Estado actualizado de las '+total+' viviendas del proyecto.';
+ ui('kpiTotal').textContent=total;
+ setMetricRing('kpiAvailable',nums.disponible,total);
+ setMetricRing('kpiSeparated',nums.separada,total);
+ setMetricRing('kpiReserved',nums.reservada,total);
+ setMetricRing('kpiSold',nums.vendida,total);
+ setMetricRing('kpiPending',nums.no_habilitada,total);
+ ui('kpiSoldFoot').textContent=all.filter(h=>h.delivered).length+' entregadas · '+all.filter(h=>!h.delivered&&h.status==='vendida').length+' ventas comerciales';
+}
 function renderCohorts(){
  const grid=ui('cohortGrid');grid.replaceChildren();if(!admin())return;
  const c=globalCommercial(), eligible=state.lots.filter(eligibleForInventory);
@@ -537,8 +562,11 @@ function renderMine(){
  const id=myId();
  const ownReserved=state.reservations.filter(r=>r.status==='activa'&&r.advisor_id===id);
  const soldHouses=state.lots.filter(h=>h.status==='vendida'&&h.agent_id===id);
- ui('myReserved').textContent=ownReserved.length;
- ui('mySold').textContent=soldHouses.length;
+ const ownSeparated=state.lots.filter(h=>derivedStatus(h)==='separada'&&(h.my_hold||h.hold_owner===id));
+ const portfolioTotal=ownSeparated.length+ownReserved.length+soldHouses.length;
+ setMetricRing('mySeparated',ownSeparated.length,portfolioTotal);
+ setMetricRing('myReserved',ownReserved.length,portfolioTotal);
+ setMetricRing('mySold',soldHouses.length,portfolioTotal);
  const entries=[
   ...state.lots.filter(h=>derivedStatus(h)==='separada'&&(h.my_hold||h.hold_owner===id)).map(h=>({house:h,status:'separada',date:h.hold_until})),
   ...ownReserved.map(r=>({house:state.lots.find(h=>h.id===r.house_id),status:'reservada',date:r.created_at,reservation:r})),
@@ -561,9 +589,10 @@ function renderReservations(){
  const active=state.reservations.filter(r=>r.status==='activa');
  const countByHouse=new Map();
  for(const r of active)countByHouse.set(r.house_id,(countByHouse.get(r.house_id)||0)+1);
- ui('reserveActive').textContent=active.length;
- ui('reserveHouses').textContent=countByHouse.size;
- ui('reserveFull').textContent=[...countByHouse.values()].filter(n=>n>=1).length;
+ const commercialTotal=visibleInventory().filter(h=>!h.delivered).length;
+ setMetricRing('reserveActive',active.length,commercialTotal);
+ setMetricRing('reserveHouses',visibleInventory().filter(h=>derivedStatus(h)==='separada').length,commercialTotal);
+ setMetricRing('reserveFull',(state.pendingSales||[]).length,commercialTotal);
  const sellers=ui('reserveFilterSeller'),prior=sellers.value;
  sellers.replaceChildren();
  const first=document.createElement('option');first.value='';first.textContent='Todos los vendedores';sellers.appendChild(first);
