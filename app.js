@@ -123,7 +123,36 @@ function syncListFilter(){
  for(let n=0;n<7;n++)select.add(new Option('Lista '+n,String(n)));
  select.add(new Option('13 adicionales','adicional'));
 }
+// Preserve native horizontal pan and vertical scrolling inside the map.
+ // At a vertical boundary, explicitly hand the gesture to the document.
+function bindMapScrollHandoff(){
+ const wrap=ui('mapWrap');
+ let gesture=null;
+ wrap.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){gesture=null;return;}
+  const t=e.touches[0];gesture={x:t.clientX,y:t.clientY,lastY:t.clientY,axis:null,handoff:false};
+ },{passive:true});
+ wrap.addEventListener('touchmove',e=>{
+  if(!gesture||e.touches.length!==1||!e.cancelable){gesture=null;return;}
+  const t=e.touches[0],dx=t.clientX-gesture.x,dy=t.clientY-gesture.y,delta=gesture.lastY-t.clientY;
+  gesture.lastY=t.clientY;
+  if(!gesture.axis){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<5)return;
+   gesture.axis=Math.abs(dy)>Math.abs(dx)*1.2?'vertical':'horizontal';
+  }
+  if(gesture.axis!=='vertical')return;
+  const max=Math.max(0,wrap.scrollHeight-wrap.clientHeight);
+  const outward=(delta>0&&wrap.scrollTop>=max-2)||(delta<0&&wrap.scrollTop<=2);
+  if(!gesture.handoff&&!outward)return;
+  gesture.handoff=true;e.preventDefault();
+  window.scrollBy({top:delta,left:0,behavior:'instant'});
+ },{passive:false});
+ const reset=()=>{gesture=null};
+ wrap.addEventListener('touchend',reset,{passive:true});
+ wrap.addEventListener('touchcancel',reset,{passive:true});
+}
 function bind(){
+ bindMapScrollHandoff();
  ui('inventoryPickConfirm').onclick=confirmInventoryPicker;ui('inventoryPickCancel').onclick=()=>{state.inventoryPick=null;renderInventoryPicker();refreshMap();};ui('commercialAlertOpen').onclick=()=>setView('listas');
  document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>{closeNavigation(false);setView(e.dataset.view)}));
  ['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).addEventListener(id==='filterSearch'?'input':'change',refreshMap));
