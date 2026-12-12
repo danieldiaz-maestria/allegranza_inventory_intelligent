@@ -495,3 +495,5 @@ html{min-width:320px}
 
 /* Original plan: unobtrusive block identifiers outside housing pins */
 .map-block-name{font-family:Inter,Arial,sans-serif;font-size:22px;font-weight:750;fill:#46534f;stroke:#fff;stroke-width:2px;stroke-linejoin:round;paint-order:stroke fill;text-anchor:middle;dominant-baseline:central;pointer-events:none;user-select:none}
+
+.hold-comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;color:#18263a}.hold-comment-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px}#authModal .modal,#holdCommentModal .modal{max-height:calc(100dvh - 28px);overflow-y:auto}#holdCommentInput{width:100%;resize:vertical;min-height:90px}
