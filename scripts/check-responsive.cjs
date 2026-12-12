@@ -360,6 +360,24 @@ async function partnerViewport(browser,width){
  console.log('PASS partner '+width+'px: executive dashboard, permissions and logout');
  }finally{await context.close();}
 }
+async function registrationFields(browser){
+ const context=await browser.newContext({viewport:{width:390,height:760}});
+ await mockApi(context);
+ const page=await context.newPage();
+ try{
+ await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+ await page.locator('#headerAuthButton').click();
+ await assertHidden(page.locator('#authWhatsapp'),'WhatsApp hidden on login');
+ await page.locator('#authSwitch').click();
+ await assertVisible(page.locator('#authWhatsapp'),'WhatsApp visible on signup');
+ await assertVisible(page.locator('#authReferral'),'Referral visible on signup');
+ assert.equal(await page.locator('#authWhatsapp').evaluate(e=>e.required),true);
+ assert.equal(await page.locator('#authReferral').evaluate(e=>e.required),true);
+ await page.locator('#authSwitch').click();
+ await assertHidden(page.locator('#authReferral'),'Referral hidden on login');
+ console.log('PASS signup: required registration fields and login mode');
+ }finally{await context.close();}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
@@ -369,6 +387,7 @@ async function main(){
   for(const width of [1920,1440,1200,1100,1099,1024,900,768,540,390,320]){
    await publicViewport(browser,width);
   }
+  await registrationFields(browser);
   await adminViewport(browser);
   await advisorListPrivacy(browser,390);
   await advisorListPrivacy(browser,1200);
