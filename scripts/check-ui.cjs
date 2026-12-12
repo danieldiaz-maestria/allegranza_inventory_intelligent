@@ -26,3 +26,6 @@ console.log('Plano v04: 124 posiciones, J incluida y G completa');
 cp.execFileSync(process.execPath,['--check','assets/partners.js'],{stdio:'inherit'});
 for(const id of ['sociosView','partnerContent','partnerFilter','partnerAdminPanel','partnerCSV','partnerPrint'])if(!html.includes('id="'+id+'"'))throw Error('Missing partner element '+id);
 console.log('Portal de socios: sintaxis y controles verificados');
+
+for(const id of ['authWhatsapp','authReferral','holdCommentModal','holdCommentForm','holdCommentInput','holdCommentCancel'])if(!html.includes('id="'+id+'"'))throw Error('Missing control '+id);
+console.log('Registration and separation comment controls present');
