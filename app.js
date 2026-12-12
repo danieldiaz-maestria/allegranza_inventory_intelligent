@@ -355,6 +355,30 @@ function refreshMap(){
   return;
  }
  svg.setAttribute('viewBox','0 0 1350 1000');
+ // Block identifiers are anchored to the original survey coordinates, outside the lots.
+ // The lower blocks run diagonally; place the labels below their terminal pair of houses.
+ const blockNames=new Map();
+ for(const h of state.lots){const name=h.id[0];if(!blockNames.has(name))blockNames.set(name,[]);blockNames.get(name).push(h);}
+ for(const [name,homes] of blockNames){
+  let x,y;
+  if(name==='A'){
+   const mid=homes.reduce((a,h)=>({x:a.x+h.x/homes.length,y:a.y+h.y/homes.length}),{x:0,y:0});
+   x=mid.x+28;y=mid.y-39;
+  }else if(name==='J'){
+   const mid=homes.reduce((a,h)=>({x:a.x+h.x/homes.length,y:a.y+h.y/homes.length}),{x:0,y:0});
+   x=mid.x-32;y=mid.y-20;
+  }else{
+   const end=[...homes].sort((a,b)=>b.y-a.y).slice(0,2);
+   x=end.reduce((n,h)=>n+h.x/end.length,0)-25;
+   y=end.reduce((n,h)=>n+h.y/end.length,0)+38;
+  }
+  const label=document.createElementNS(ns,'text');
+  label.setAttribute('class','map-block-name');
+  label.setAttribute('data-block-label',name);
+  label.setAttribute('x',x.toFixed(2));label.setAttribute('y',y.toFixed(2));
+  label.setAttribute('aria-label','Manzana '+name);
+  label.textContent=name;svg.append(label);
+ }
  for(const h of (admin()?state.lots:visibleInventory())){
   const g=document.createElementNS(ns,'g');
   const picking=state.inventoryPick!==null;const picked=picking?state.inventoryPick.has(h.id):h.id===state.selected;
