@@ -22,3 +22,7 @@ const mapped=[...svg.matchAll(/data-lot="([A-J]\d\d)"/g)].map(m=>m[1]);
 if(mapped.length!==124||new Set(mapped).size!==124||!houses.every(h=>mapped.includes(h.id)&&Number.isFinite(h.x)&&Number.isFinite(h.y)))throw Error('Plano v04 e inventario no coinciden');
 if(!html.includes('./assets/plano-allegranza-v04.svg'))throw Error('El plano anterior sigue activo');
 console.log('Plano v04: 124 posiciones, J incluida y G completa');
+
+cp.execFileSync(process.execPath,['--check','assets/partners.js'],{stdio:'inherit'});
+for(const id of ['sociosView','partnerContent','partnerFilter','partnerAdminPanel','partnerCSV','partnerPrint'])if(!html.includes('id="'+id+'"'))throw Error('Missing partner element '+id);
+console.log('Portal de socios: sintaxis y controles verificados');
