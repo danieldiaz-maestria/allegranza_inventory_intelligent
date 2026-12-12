@@ -23,6 +23,7 @@ Deno.serve(async (req: Request) => {
  const lines=[subject,"Vivienda: "+j.house_id,"Responsable: "+j.actor_name,"Fecha: "+j.created_at];
  if(j.payload.expires_at)lines.push("Vencimiento: "+j.payload.expires_at);
  if(j.payload.price)lines.push("Precio: COP "+Number(j.payload.price).toLocaleString("es-CO"));
+ if(j.kind==="separacion"&&j.payload.comment)lines.push("Comentario del vendedor: "+String(j.payload.comment));
  lines.push("Revisar en https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/");
  let ok=false;
  try{
