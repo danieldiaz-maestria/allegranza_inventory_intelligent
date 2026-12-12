@@ -31,6 +31,10 @@ function mockApi(context,role='consulta'){
    payload=session;
   }else if(u.pathname.includes('/auth/v1/user')){
    payload={id:USER_ID,email:'prueba@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
+  }else if(u.pathname.endsWith('/rpc/allegranza_partner_dashboard')){
+   payload={team:[{name:'Vendedor de prueba',active:true,held:1,reserved:0,sold:1,reversed:0,value:435000000}],comparison:[{name:'Socio de prueba',mine:true,sold:1,value:435000000}],sales:[],monthly:[],goals:[],prices:[{list_no:0,area_m2:104.5,price_cop:435000000}],tier:0,houses:houses.map((h,i)=>({...h,enabled:i<15,status:i<15?'disponible':'pendiente',area_m2:104.5}))};
+  }else if(u.pathname.endsWith('/rpc/allegranza_partner_admin')){
+   payload={assignments:[],goals:[]};
   }else if(u.pathname.includes('/rpc/allegranza_advisor_snapshot')){
    payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:104.5,
       enabled:i<15,status:i<15?'disponible':'pendiente',reservation_count:0,
@@ -335,6 +339,27 @@ async function mobileScrollChaining(browser){
  }finally{await context.close()}
 }
 
+async function partnerViewport(browser,width){
+ const context=await browser.newContext({viewport:{width,height:800}});
+ await mockApi(context,'socio');
+ await context.addInitScript(value=>localStorage.setItem('allegranza_public_session_v1',JSON.stringify(value)),session);
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+ await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+ await page.locator('#sociosView').waitFor({state:'visible'});
+ assert.match(await page.locator('#rolePill').textContent(),/Socio/);
+ assert.match(await page.locator('#partnerContent').textContent(),/Vendedor de prueba/);
+ await assertHidden(page.locator('[data-view="usuarios"]'),'Partner cannot administer users');
+ await assertHidden(page.locator('[data-view="reservas"]'),'Partner cannot manage reservations');
+ await page.locator('#partnerFilter').click();
+ await assertNoPageOverflow(page,width);
+ await page.locator('#headerLogoutButton').click();
+ await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+ assert.equal(await page.locator('#partnerContent').textContent(),'');
+ assert.deepEqual(errors,[]);
+ console.log('PASS partner '+width+'px: executive dashboard, permissions and logout');
+ }finally{await context.close();}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
@@ -347,6 +372,8 @@ async function main(){
   await adminViewport(browser);
   await advisorListPrivacy(browser,390);
   await advisorListPrivacy(browser,1200);
+  await partnerViewport(browser,390);
+  await partnerViewport(browser,1440);
   await mobileScrollChaining(browser);
   console.log('PASS responsive suite: 12 viewport scenarios plus real mobile touch scroll chaining');
  }finally{
