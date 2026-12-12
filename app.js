@@ -789,7 +789,7 @@ async function loadRemote(){
      remoteRequest(reservePath)
    ]);
  }else if(partner()){
-   state.partnerData=await remoteRequest('/rest/v1/rpc/allegranza_partner_dashboard',{method:'POST',body:'{}'});
+   state.partnerData=await remoteRequest('/rest/v1/rpc/allegranza_partner_dashboard',{method:'POST',body:JSON.stringify({p_from:ui('partnerFrom').value||null,p_to:ui('partnerTo').value||null})});
    houses=state.partnerData.houses;prices=state.partnerData.prices||[];users=[state.profile];
  }else{
    [houses,reservations]=await Promise.all([
@@ -859,7 +859,7 @@ async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.
  if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify(publicViewer()?'Correo confirmado. Tu cuenta puede ver el plano público hasta que administración la active.':'Sesión iniciada. Datos comerciales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.inventoryPick=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
-function logout(){state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
+function logout(){state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;ui('partnerFrom').value='';ui('partnerTo').value='';const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.lots=lots.map(fixLot);state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
 function openAction(target,act){
  if(!editable())return notify('Necesitas permiso para esta operación',true);
  if(target.startsWith('segment:')&&!admin())return;
