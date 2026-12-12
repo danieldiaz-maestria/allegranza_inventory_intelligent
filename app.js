@@ -457,7 +457,7 @@ function renderQuickHouse(){
 function holdButton(action,label){return '<button class="btn btn-outline" data-hold="'+action+'">'+label+'</button>';}
 function holdDetail(h){return derivedStatus(h)==='separada'?'<div class="metric-box"><small>SEPARACIÓN VIGENTE HASTA</small><b>'+escaped(showDate(h.hold_until))+'</b><span data-hold-clock="'+escaped(h.hold_until)+'"></span></div>':'';}
 function updateHoldClocks(){document.querySelectorAll('[data-hold-clock]').forEach(e=>{const n=Math.max(0,Math.ceil((Date.parse(e.dataset.holdClock)-Date.now())/1000));e.textContent=Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m '+n%60+'s';});}
-async function runHold(h,action,button){if(!confirm('¿Confirmar '+button.textContent+' para '+h.id+'?'))return;button.disabled=true;try{await verifyToken();const names={separate:'separate',request:'request_sale',extend:'extend_hold',release:'resolve_hold',reserve:'resolve_hold',sell:'resolve_hold'};const args={p_house_id:h.id};if(['release','reserve','sell'].includes(action))args.p_action=action;await remoteRequest('/rest/v1/rpc/allegranza_'+names[action],{method:'POST',body:JSON.stringify(args)});await loadRemote();if(['separate','request'].includes(action)){try{const result=await remoteRequest('/functions/v1/allegranza-notifications',{method:'POST',body:'{}'});notify(result.failed?'Operación registrada; correo pendiente de reintento':'Operación registrada')}catch{notify('Operación registrada; correo pendiente de envío',true)}}else notify('Operación registrada');}catch(e){notify(e.message,true)}finally{button.disabled=false;}}
+async function runHold(h,action,button){let comment=null;if(action==='separate'){comment=await askHoldComment(h);if(comment===null)return;}else if(!confirm('¿Confirmar '+button.textContent+' para '+h.id+'?'))return;button.disabled=true;try{await verifyToken();const names={separate:'separate',request:'request_sale',extend:'extend_hold',release:'resolve_hold',reserve:'resolve_hold',sell:'resolve_hold'};const args={p_house_id:h.id};if(action==='separate')args.p_comment=comment;if(['release','reserve','sell'].includes(action))args.p_action=action;await remoteRequest('/rest/v1/rpc/allegranza_'+names[action],{method:'POST',body:JSON.stringify(args)});await loadRemote();if(['separate','request'].includes(action)){try{const result=await remoteRequest('/functions/v1/allegranza-notifications',{method:'POST',body:'{}'});notify(result.failed?'Operación registrada; correo pendiente de reintento':'Operación registrada')}catch{notify('Operación registrada; correo pendiente de envío',true)}}else notify('Operación registrada');}catch(e){notify(e.message,true)}finally{button.disabled=false;}}
 setInterval(updateHoldClocks,1000);
 function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
@@ -484,6 +484,7 @@ function renderDetail(){
    ${admin()?`<div class="metric-box"><small>LISTA COMERCIAL</small><b>${escaped(houseListLabel(h))}</b></div>`:''}
  </div>
  ${deliveryDetail(h)}${holdDetail(h)}
+ ${admin()&&status==='separada'?'<div class="metric-box hold-comment"><small>COMENTARIO DE SEPARACIÓN</small><p>'+escaped(state.holdComments?.[h.id]||'Sin comentario registrado')+'</p></div>':''}
  <div class="price-hero">
   <span>${hiddenPrice?'Precio restringido':'Precio comercial'}</span>
   <strong>${hiddenPrice?'No disponible':shortCOP(price)}</strong>
@@ -699,6 +700,7 @@ function renderUsers(){
   const stateName=verified?(p.active?'Activo':'Pendiente de aprobación'):'Correo sin verificar';
   item.innerHTML=`<div class="user-identity"><strong>${escaped(p.display_name||p.email||'Usuario')}</strong>
     <small>${escaped(p.email||'')} · ${nReserv} reservas · ${nVend} ventas</small>
+    <small>WhatsApp: ${escaped(p.whatsapp||'Sin registrar')} · Referido: ${escaped(p.referral_name||'Sin registrar')}</small>
     <span class="user-verification">${escaped(stateName)}</span></div>
     <div class="user-controls">
     ${pending?'<button type="button" class="btn btn-primary user-approve">Activar como vendedor</button>':''}
@@ -809,7 +811,7 @@ async function loadRemote(){
      remoteRequest('/rest/v1/allegranza_houses?select=id,block,unit_no,stage,area_m2,list_no,additional,delivered,plan_marked,enabled,status,agent_id,status_set_by,status_changed_at,agreed_price_cop,reserved_at,sold_at,updated_at,hold_until,hold_owner,hold_price&order=id.asc'),
      remoteRequest('/rest/v1/allegranza_prices?select=list_no,area_m2,price_cop&order=list_no.asc'),
      remoteRequest('/rest/v1/allegranza_settings?select=key,value_numeric'),
-     remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active,email,display_name,email_verified,created_at&order=created_at.asc'),
+     remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active,email,display_name,email_verified,created_at,whatsapp,referral_name&order=created_at.asc'),
      remoteRequest(reservePath)
    ]);
  }else if(partner()){
@@ -830,6 +832,7 @@ async function loadRemote(){
  state.reservations=reservations;
  state.pendingSales=admin()?await remoteRequest('/rest/v1/rpc/allegranza_pending_sales',{method:'POST',body:'{}'}):[];
  state.prices=prices;state.users=users;
+ state.holdComments=admin()?await remoteRequest('/rest/v1/rpc/allegranza_hold_comments',{method:'POST',body:'{}'}).catch(()=>({})):{};
  if(admin())state.partnerAdmin=await remoteRequest('/rest/v1/rpc/allegranza_partner_admin',{method:'POST',body:'{}'}).catch(()=>null);
  state.additionalPrice=admin()?Number(settings.find(x=>x.key==='additional_price_cop')?.value_numeric??0)||null:null;
  state.remote=true;state.publicLoaded=false;state.lastSync=new Date();
@@ -876,10 +879,11 @@ function closeAuthDialog(){
 function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
  ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
  ui('authName').required=mode==='signup';
+ for(const id of ['authWhatsapp','authReferral']){ui(id+'Label').classList.toggle('hidden',mode!=='signup');ui(id).required=mode==='signup';ui(id).disabled=mode!=='signup';}
  ui('authEmail').focus();
 }
 async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.trim(),password=ui('authPassword').value;ui('authError').classList.add('hidden');ui('authSubmit').disabled=true;try{
- const mode=state.authMode;const redirect='https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify(mode==='signup'?{email,password,data:{display_name:ui('authName').value.trim()}}:{email,password})});
+ const mode=state.authMode;if(mode==='signup'){const phone=ui('authWhatsapp').value.trim().replace(/[\s()-]/g,'');if(!/^\+?[0-9]{7,15}$/.test(phone))throw Error('Ingresa un número de WhatsApp válido');if(!ui('authReferral').value.trim())throw Error('Indica el nombre del referido o Ninguno');}const redirect='https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify(mode==='signup'?{email,password,data:{display_name:ui('authName').value.trim(),whatsapp:ui('authWhatsapp').value.trim(),referral_name:ui('authReferral').value.trim()}}:{email,password})});
  if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify(publicViewer()?'Correo confirmado. Tu cuenta puede ver el plano público hasta que administración la active.':'Sesión iniciada. Datos comerciales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.inventoryPick=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
@@ -1080,3 +1084,4 @@ function initRealtime(){
 }
 window.addEventListener('online',()=>{if(state.session)loadRemote().catch(()=>{})});
 window.addEventListener('DOMContentLoaded',init);
+function askHoldComment(h){return new Promise(resolve=>{const dialog=ui('holdCommentModal'),form=ui('holdCommentForm'),input=ui('holdCommentInput'),cancel=ui('holdCommentCancel');ui('holdCommentTitle').textContent='Separar casa '+h.id;input.value='';input.required=advisor();dialog.classList.remove('hidden');input.focus();const finish=value=>{dialog.classList.add('hidden');form.onsubmit=null;cancel.onclick=null;dialog.onclick=null;document.removeEventListener('keydown',key);resolve(value);};const key=e=>{if(e.key==='Escape'){e.preventDefault();finish(null);}};document.addEventListener('keydown',key);cancel.onclick=()=>finish(null);dialog.onclick=e=>{if(e.target===dialog)finish(null);};form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();if(advisor()&&!v){input.setCustomValidity('Escribe un comentario');input.reportValidity();return;}finish(v);};input.oninput=()=>input.setCustomValidity('');input.setCustomValidity('');});}
