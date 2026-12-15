@@ -297,7 +297,8 @@ function setMapMode(mode){
   'Vista horizontal alineada con las manzanas originales · volúmenes esquemáticos.':
   'Implantación v04 · 124 viviendas; manzana G representada completa según el escenario aprobado.';
  ui('mapSceneNote').classList.toggle('hidden',!isIso);
- ui('planOverlay').setAttribute('aria-label',isIso?'Vista isométrica interactiva de las 124 viviendas':'Plano 2D interactivo de las 124 viviendas');
+ if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
+ ui('planOverlay').setAttribute('aria-label',limitedInventory()?'Plano interactivo de viviendas disponibles':isIso?'Vista isométrica interactiva del proyecto':'Plano 2D interactivo del proyecto');
  hideMapTooltip();
  refreshMap();
  setZoom(state.zoom,false);
@@ -346,6 +347,7 @@ function refreshMap(){
  if(state.inventoryPick===null&&state.mapMode==='iso'&&window.AllegranzaIsometric){
   window.AllegranzaIsometric.render(svg,{
    lots:admin()?state.lots:visibleInventory(),
+   geometry:state.mapGeometry||state.lots,
    selected:state.selected,
    matches:passes,
    status:derivedStatus,
@@ -789,7 +791,7 @@ async function loadPublic(){
  const map=new Map(publicRows.map(x=>[x.id,x]));
  const mapAsset=await fetch('./assets/lots.json');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
  const initial=await mapAsset.json();state.mapGeometry=initial;
- state.lots=initial.filter(x=>map.get(x.id)?.status==='disponible').map(x=>fixLot({...x,...map.get(x.id),status:'disponible',enabled:true,delivered:false}));
+ state.lots=initial.filter(x=>map.get(x.id)?.status==='disponible').map(x=>fixLot({...x,...map.get(x.id),status:'disponible',enabled:true,delivered:false}));if(!state.lots.some(h=>h.id===state.selected))state.selected=null;
  state.prices=[];state.additionalPrice=null;state.users=[];state.reservations=[];
  if(state.socket){try{state.socket.close()}catch{}state.socket=null;}
  state.publicLoaded=true;state.remote=false;state.real=false;
@@ -848,6 +850,7 @@ function setSessionUI(){
  const logged=Boolean(state.session),publicMode=publicViewer();
  document.body.classList.toggle('public-mode',publicMode);
  document.body.classList.toggle('available-only',limitedInventory());
+ if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
  if(limitedInventory()){ui('tableStatus').value='';if(state.view==='mis')setView('plano');}
  syncListFilter();
  // Avoid retaining list-based filters when changing from admin to seller/public.
