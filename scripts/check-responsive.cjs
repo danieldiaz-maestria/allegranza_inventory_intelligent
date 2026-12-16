@@ -29,6 +29,8 @@ function mockApi(context,role='consulta'){
    payload=houses.map((h,i)=>({id:h.id,status:(i<15||h.id==='A40')?'disponible':'no_habilitada'}));
   }else if(u.pathname.includes('/auth/v1/token')){
    payload=session;
+  }else if(u.pathname.includes('/auth/v1/signup')){
+   payload={user:{id:USER_ID,email:'prueba@example.invalid'}};
   }else if(u.pathname.includes('/auth/v1/user')){
    payload={id:USER_ID,email:'prueba@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
   }else if(u.pathname.endsWith('/rpc/allegranza_partner_dashboard')){
@@ -64,6 +66,19 @@ async function assertHidden(locator,message){
 async function assertNoPageOverflow(page,width){
  const amount=await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth));
  assert.ok(amount<=2,'Unexpected document-level horizontal overflow at '+width+' px: '+amount);
+}
+async function assertAccessPage(page,width){
+ await page.waitForURL('**/acceso.html');
+ await page.locator('#authForm').waitFor({state:'visible'});
+ await assertVisible(page.locator('#authTitle'),width+': independent access title');
+ assert.equal(await page.locator('#projectHome,#app,#commercialSummary,#authModal').count(),0,'No brochure, inventory or modal on the access page');
+ await assertNoPageOverflow(page,width);
+}
+async function returnToProject(page){
+ await page.locator('.access-back').click();
+ await page.waitForURL(ROOT+'/');
+ await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+ await assertVisible(page.locator('#projectHome'),'Return link opens the public project');
 }
 async function publicViewport(browser,width){
  const context=await browser.newContext({viewport:{width,height:800},deviceScaleFactor:1});
@@ -155,24 +170,25 @@ async function publicViewport(browser,width){
      width+': focus must return to menu trigger');
    await page.click('#menuToggle');
    await page.click('#authButton');
-   await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
-   await assertHidden(page.locator('#sidebar'),width+': navigating to login must close the drawer');
-   await assertVisible(page.locator('#authModal'),width+': sign-in dialog must open');
-   await page.keyboard.press('Escape');
+   await assertAccessPage(page,width);
+   await returnToProject(page);
   }
   await page.click('#headerAuthButton');
-  await assertVisible(page.locator('#authModal'),width+': header sign-in must open');
+  await assertAccessPage(page,width);
+  if(width===1440||width===390){fs.mkdirSync('artifacts/responsive',{recursive:true});await page.screenshot({path:'artifacts/responsive/access-'+width+'.png',fullPage:true});}
   // A mocked login verifies the client controls without touching production auth.
   if(width===1024||width===390){
    await page.locator('#authEmail').fill('prueba@example.invalid');
    await page.locator('#authPassword').fill('example-password');
    await page.locator('#authSubmit').click();
+   await page.waitForURL(ROOT+'/');
    await page.waitForFunction(()=>!document.getElementById('headerLogoutButton').classList.contains('hidden'),{timeout:12000});
    await assertVisible(page.locator('#headerLogoutButton'),width+': logout must be available after login');
+   await assertHidden(page.locator('#projectHome'),width+': successful login bypasses public project');
    await page.locator('#headerLogoutButton').click();
    await page.waitForFunction(()=>!document.getElementById('headerAuthButton').classList.contains('hidden'),{timeout:12000});
    await assertVisible(page.locator('#headerAuthButton'),width+': login must return after logout');
-  }
+  }else{await returnToProject(page);}
   if(width===1440||width===1024||width===390){
    fs.mkdirSync('artifacts/responsive',{recursive:true});
    await page.screenshot({path:'artifacts/responsive/public-'+width+'.png',fullPage:true});
@@ -394,15 +410,29 @@ async function registrationFields(browser){
  try{
  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
  await page.locator('#headerAuthButton').click();
+ await assertAccessPage(page,390);
  await assertHidden(page.locator('#authWhatsapp'),'WhatsApp hidden on login');
  await page.locator('#authSwitch').click();
  await assertVisible(page.locator('#authWhatsapp'),'WhatsApp visible on signup');
  await assertVisible(page.locator('#authReferral'),'Referral visible on signup');
  assert.equal(await page.locator('#authWhatsapp').evaluate(e=>e.required),true);
  assert.equal(await page.locator('#authReferral').evaluate(e=>e.required),true);
- await page.locator('#authSwitch').click();
+ await page.locator('#authEmail').fill('prueba@example.invalid');
+ await page.locator('#authName').fill('Usuario de prueba');
+ await page.locator('#authWhatsapp').fill('+57 300 000 0000');
+ await page.locator('#authReferral').fill('Ninguno');
+ await page.locator('#authPassword').fill('example-password');
+ await page.locator('.password-toggle').click();
+ assert.equal(await page.locator('#authPassword').getAttribute('type'),'text');
+ await page.locator('.password-toggle').click();
+ assert.equal(await page.locator('#authPassword').getAttribute('type'),'password');
+ await page.locator('#authSubmit').click();
+ await page.locator('#authNotice').waitFor({state:'visible'});
+ assert.match(await page.locator('#authNotice').textContent(),/Confirma el enlace/);
  await assertHidden(page.locator('#authReferral'),'Referral hidden on login');
- console.log('PASS signup: required registration fields and login mode');
+ assert.equal(new URL(page.url()).pathname,'/acceso.html','Registration stays on access page until confirmation');
+ await assertNoPageOverflow(page,390);
+ console.log('PASS signup: required registration fields, visibility and email confirmation notice');
  }finally{await context.close();}
 }
 async function projectLanding(browser,width){
@@ -414,9 +444,8 @@ async function projectLanding(browser,width){
   await page.goto(ROOT+'/',{waitUntil:'networkidle'});
   await assertVisible(page.locator('#projectAuth'),'Public sign-in visible in the first screen');
   await page.locator('#projectAuth').click();
-  await assertVisible(page.locator('#authModal'),'Project button opens existing login');
-  await page.keyboard.press('Escape');
-  assert.equal(await page.evaluate(()=>document.activeElement?.id),'projectAuth');
+  await assertAccessPage(page,width);
+  await returnToProject(page);
   await page.locator('[data-gallery="all"]').click();
   await assertVisible(page.locator('#projectGallery'),'Gallery opens');
   assert.equal(await page.locator('#galleryCount').textContent(),'01 / 27');
@@ -440,7 +469,51 @@ async function projectLanding(browser,width){
   await page.evaluate(()=>window.scrollTo(0,0));
   fs.mkdirSync('artifacts/responsive',{recursive:true});
   await page.screenshot({path:'artifacts/responsive/project-landing-'+width+'.png',fullPage:true});
-  console.log('PASS editorial landing '+width+'px: hero, existing auth, 27 renders, anchor and no overflow');
+  console.log('PASS editorial landing '+width+'px: hero, independent access, 27 renders, anchor and no overflow');
+ }finally{await context.close();}
+}
+async function accessRoleFlow(browser,role,expected){
+ const context=await browser.newContext({viewport:{width:1280,height:800}});
+ await mockApi(context,role);
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(ROOT+'/acceso.html',{waitUntil:'domcontentloaded'});
+  await assertAccessPage(page,1280);
+  await page.locator('#authEmail').fill('prueba@example.invalid');
+  await page.locator('#authPassword').fill('example-password');
+  await page.locator('#authSubmit').click();
+  await page.waitForURL(ROOT+'/');
+  await page.waitForFunction(label=>document.getElementById('rolePill')?.textContent?.includes(label),expected);
+  await assertHidden(page.locator('#projectHome'),'Authenticated users go straight to normal panel');
+  await assertVisible(page.locator('#headerLogoutButton'),'Logout available after independent sign-in');
+  if(role==='socio')await page.locator('#sociosView').waitFor({state:'visible'});
+  else await page.locator('#planoView').waitFor({state:'visible'});
+  if(role==='asesor')await assertHidden(page.locator('#commercialSummary'),'Seller summary hidden');
+  else await assertVisible(page.locator('#commercialSummary'),'Authorized summary preserved');
+  await page.locator('#headerLogoutButton').click();
+  await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+  await assertVisible(page.locator('#projectHome'),'Logout restores public project');
+  await assertHidden(page.locator('#commercialSummary'),'Summary hidden after logout');
+  assert.deepEqual(errors,[]);
+  console.log('PASS independent sign-in for '+role+': role dashboard and logout');
+ }finally{await context.close();}
+}
+async function accessInvalidCredentials(browser){
+ const context=await browser.newContext({viewport:{width:390,height:760}});
+ await mockApi(context);
+ await context.route('**/auth/v1/token?grant_type=password',route=>route.fulfill({status:400,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({error_description:'Credenciales incorrectas'})}));
+ const page=await context.newPage();
+ try{
+  await page.goto(ROOT+'/acceso.html',{waitUntil:'domcontentloaded'});
+  await page.locator('#authEmail').fill('incorrecto@example.invalid');
+  await page.locator('#authPassword').fill('invalid-password');
+  await page.locator('#authSubmit').click();
+  await page.locator('#authError').waitFor({state:'visible'});
+  assert.match(await page.locator('#authError').textContent(),/Credenciales incorrectas/);
+  assert.equal(new URL(page.url()).pathname,'/acceso.html');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('allegranza_public_session_v1')),null);
+  console.log('PASS independent sign-in rejects bad credentials without opening inventory');
  }finally{await context.close();}
 }
 async function coldPublicSummary(browser){
@@ -466,6 +539,10 @@ async function main(){
   await projectLanding(browser,1440);
   await projectLanding(browser,390);
   await registrationFields(browser);
+  await accessInvalidCredentials(browser);
+  await accessRoleFlow(browser,'admin','Administrador');
+  await accessRoleFlow(browser,'asesor','Vendedor');
+  await accessRoleFlow(browser,'socio','Socio');
   await adminViewport(browser);
   await advisorListPrivacy(browser,390);
   await advisorListPrivacy(browser,1200);

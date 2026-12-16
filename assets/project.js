@@ -1,4 +1,4 @@
-/* Editorial site: presentation only. Auth uses the existing application dialog. */
+/* Editorial site: presentation only. Access uses an independent page. */
 (() => {
   'use strict';
   const home = document.getElementById('projectHome');
@@ -65,7 +65,6 @@
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1); }
   });
   gallery.addEventListener('close', () => returnFocus?.focus({preventScroll:true}));
-  document.getElementById('projectAuth').addEventListener('click', () => document.getElementById('headerAuthButton').click());
   document.querySelector('.project-back-link').addEventListener('click', event => {
     event.preventDefault();
     if (document.body.classList.contains('nav-open')) document.getElementById('menuClose').click();

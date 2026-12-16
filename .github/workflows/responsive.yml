@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - index.html
+      - acceso.html
+      - assets/access.js
+      - assets/access.css
+      - assets/auth-client.js
       - styles.css
       - app.js
       - assets/isometric.js
@@ -16,6 +20,10 @@ on:
   pull_request:
     paths:
       - index.html
+      - acceso.html
+      - assets/access.js
+      - assets/access.css
+      - assets/auth-client.js
       - styles.css
       - app.js
       - assets/isometric.js

@@ -289,3 +289,9 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
  .partner-banner{background:white!important;color:var(--ink)}
  .partner-banner h2,.partner-banner p,.partner-banner .eyebrow{color:var(--ink)}
 }
+
+/* Prevent a public-page flash while an existing session is verified. */
+.session-opening #projectHome,.session-opening #app{visibility:hidden}
+.session-opening #projectHome{display:none}
+.project-access,.access-link{text-decoration:none}
+#authButton.access-link{display:flex;align-items:center;justify-content:center}

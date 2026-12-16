@@ -1,10 +1,9 @@
 /* Allegranza Smart Inventory · cliente sin dependencias externas */
 'use strict';
-const API = 'https://kbnxwuznzjeaeocinfeb.supabase.co';
-const PUBLIC_KEY = 'sb_publishable_xtmBKV1up_3gR03tcyZiMw_a2LP-TWU';
+const {API,PUBLIC_KEY,keyName}=window.AllegranzaAuth;
 const stageColors={1:'#fee487',2:'#c4ee86',3:'#f0aa9c',4:'#a8a8f4'};
 const ui = id => document.getElementById(id);
-const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,quickDismissedId:null,mobileDetailsOpen:false,mapMode:'2d',inventoryPick:null,lastThreshold:null,real:false,authMode:'signin',pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
+const state={lots:[],prices:[],additionalPrice:null,profile:null,session:null,selected:null,view:'plano',filters:{},zoom:1,quickDismissedId:null,mobileDetailsOpen:false,mapMode:'2d',inventoryPick:null,lastThreshold:null,real:false,pendingAction:null,remote:false,audit:[],users:[],reservations:[],socket:null,toastTimer:null,syncTimer:null,lastSync:null,channelId:0,publicTimer:null,publicLoaded:false};
 const valCOP = number => number == null ? 'Por definir' : '$'+Math.round(Number(number)).toLocaleString('es-CO')+' COP';
 const shortCOP = number => number == null ? 'Sin precio' : '$'+(Number(number)/1e6).toLocaleString('es-CO',{maximumFractionDigits:2})+' M';
 const totalHouses = arr => arr.length;
@@ -101,13 +100,14 @@ function initializeNavigation(){
 }
 
 async function init(){
+ try{
  try{const resp=await fetch('./assets/lots.json');if(!resp.ok)throw Error('No fue posible abrir el plano');state.mapGeometry=await resp.json();state.lots=[];state.prices=[];}
  catch(error){notify(error.message,true);return}
  populateFilters();bind();initializeNavigation();setMapMode(state.mapMode);refresh();
  try{await loadPublic()}catch(e){notify('No fue posible consultar los estados públicos: '+e.message,true)}
  await recoverSession();
  state.publicTimer=setInterval(()=>{if(publicViewer())loadPublic().catch(()=>{})},30000);
-
+ }finally{document.documentElement.classList.remove('session-opening');}
 }
 function populateFilters(){
  for(const block of 'ABCDEFGHIJ'){const e=document.createElement('option');e.value=block;e.textContent=`Manzana ${block}`;ui('filterBlock').appendChild(e)}
@@ -206,13 +206,10 @@ function bind(){
    button.querySelector('.eye-closed').classList.toggle('hidden',!visible);
   });
  });
- ui('authButton').onclick=()=>{closeNavigation(false);openAuth('signin')};
  ui('logoutButton').onclick=()=>{closeNavigation(false);logout()};
- ui('headerAuthButton').onclick=()=>openAuth('signin');
- ui('headerLogoutButton').onclick=logout;ui('authClose').onclick=closeAuthDialog;ui('authSwitch').onclick=()=>openAuth(state.authMode==='signin'?'signup':'signin');
- ui('authModal').addEventListener('click',e=>{if(e.target===ui('authModal'))closeAuthDialog()});ui('authForm').onsubmit=submitAuth;
+ ui('headerLogoutButton').onclick=logout;
  ui('actionClose').onclick=()=>ui('actionModal').classList.add('hidden');ui('actionModal').addEventListener('click',e=>{if(e.target===ui('actionModal'))ui('actionModal').classList.add('hidden')});ui('actionConfirm').onclick=performAction;
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!ui('authModal').classList.contains('hidden'))closeAuthDialog();ui('actionModal').classList.add('hidden')}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){ui('actionModal').classList.add('hidden')}});
 }
 function setView(view){
  if(view==='mis'&&!admin())return notify('Acceso exclusivo de administración',true);
@@ -761,14 +758,8 @@ function renderAudit(){const root=ui('auditContent');root.replaceChildren();if(!
 function renderCommercialAlert(){const el=ui('commercialAlert');if(!el)return;const sold=state.lots.filter(h=>!h.delivered&&h.status==='vendida').length;const threshold=[17,33,48,63,78,94].filter(n=>n<=sold).pop();const eligible=state.lots.filter(eligibleForInventory).length;const target=63+([17,33,48].filter(n=>n<=sold).reduce((sum,n)=>sum+({17:15,33:16,48:17}[n]),0));const enabled=state.lots.filter(h=>!h.delivered&&h.enabled).length;const visible=admin()&&!!threshold&&eligible>0&&enabled<Math.min(111,target);el.classList.toggle('hidden',!visible);if(visible)ui('commercialAlertText').textContent='Cupo comercial completado ('+threshold+' ventas). Precios actualizados; revisa la recomendación de ampliación.';}
 function refresh(){renderInventoryPicker();renderCommercialAlert();renderKPIs();refreshMap();renderDetail();if(state.view==='listas')renderCohorts();if(state.view==='catalogo')renderCatalog();if(state.view==='mis')renderMine();if(state.view==='usuarios')renderUsers();if(state.view==='reservas')renderReservations();if(state.view==='actividad')renderAudit();if(state.view==='socios')renderPartnerPortal();}
 
-const keyName='allegranza_public_session_v1';
 function storeSession(s){state.session=s;if(s)localStorage.setItem(keyName,JSON.stringify(s));else localStorage.removeItem(keyName)}
-async function remoteRequest(path, options={}){
- const token=state.session?.access_token;
- const headers={'apikey':PUBLIC_KEY, ...(options.body?{'Content-Type':'application/json'}:{}), ...(token&&!path.startsWith('/auth/v1/token')&&!path.startsWith('/auth/v1/signup')?{'Authorization':'Bearer '+token}:{}),...(options.headers||{})};
- const resp=await fetch(API+path,{...options,headers});const text=await resp.text();let payload;try{payload=text?JSON.parse(text):null}catch{payload=text}
- if(!resp.ok){const msg=payload?.message||payload?.msg||payload?.error_description||payload?.error||payload?.hint||`Solicitud rechazada (${resp.status})`;throw Error(String(msg))}return payload;
-}
+function remoteRequest(path, options={}){return AllegranzaAuth.request(path,options,state.session?.access_token)}
 async function recoverSession(){
  const fragment=new URLSearchParams(window.location.hash.replace(/^#/,''));
  if(fragment.has('error')){
@@ -875,6 +866,7 @@ function setSessionUI(){
  // Presentation only: signed-in users bypass the project brochure.
  const wasSignedIn=document.body.classList.contains('session-active');
  document.body.classList.toggle('session-active',logged);
+ if(logged&&(state.remote||state.publicLoaded))document.documentElement.classList.remove('session-opening');
  if(logged!==wasSignedIn)window.scrollTo({top:0,behavior:'instant'});
  syncListFilter();
  // Avoid retaining list-based filters when changing from admin to seller/public.
@@ -901,25 +893,6 @@ function setSessionUI(){
  if(publicMode && state.view!=='plano')setView('plano');
  else if((state.view==='usuarios'||state.view==='actividad'||state.view==='listas'||state.view==='reservas')&&!admin())setView('plano');
 }
-function closeAuthDialog(){
- ui('authModal').classList.add('hidden');
- const previous=state.authReturnFocus;
- const next=ui('headerLogoutButton').classList.contains('hidden')?ui('headerAuthButton'):ui('headerLogoutButton');
- if(previous?.getClientRects().length&&!previous.closest('[inert]'))previous.focus({preventScroll:true});
- else if(next&&!next.classList.contains('hidden'))next.focus();
- state.authReturnFocus=null;
-}
-function openAuth(mode='signin'){if(ui('authModal').classList.contains('hidden'))state.authReturnFocus=document.activeElement;state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
- ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
- ui('authName').required=mode==='signup';
- for(const id of ['authWhatsapp','authReferral']){ui(id+'Label').classList.toggle('hidden',mode!=='signup');ui(id).required=mode==='signup';ui(id).disabled=mode!=='signup';}
- ui('authEmail').focus();
-}
-async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.trim(),password=ui('authPassword').value;ui('authError').classList.add('hidden');ui('authSubmit').disabled=true;try{
- const mode=state.authMode;if(mode==='signup'){const phone=ui('authWhatsapp').value.trim().replace(/[\s()-]/g,'');if(!/^\+?[0-9]{7,15}$/.test(phone))throw Error('Ingresa un número de WhatsApp válido');if(!ui('authReferral').value.trim())throw Error('Indica el nombre del referido o Ninguno');}const redirect='https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/';const endpoint=mode==='signin'?'/auth/v1/token?grant_type=password':'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect);const data=await remoteRequest(endpoint,{method:'POST',body:JSON.stringify(mode==='signup'?{email,password,data:{display_name:ui('authName').value.trim(),whatsapp:ui('authWhatsapp').value.trim(),referral_name:ui('authReferral').value.trim()}}:{email,password})});
- if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
- storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify(publicViewer()?'Correo confirmado. Tu cuenta puede ver el plano público hasta que administración la active.':'Sesión iniciada. Datos comerciales sincronizados.');
- }catch(err){storeSession(null);state.profile=null;state.inventoryPick=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
 function logout(){hideCommercialSummary();state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;ui('partnerFrom').value='';ui('partnerTo').value='';const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.mapGeometry=lots;state.lots=[];state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
 function openAction(target,act){
  if(!editable())return notify('Necesitas permiso para esta operación',true);
