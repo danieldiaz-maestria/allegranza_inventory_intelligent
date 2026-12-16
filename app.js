@@ -158,7 +158,7 @@ function bindMapScrollHandoff(){
 function bind(){
  bindMapScrollHandoff();
  ui('inventoryPickConfirm').onclick=confirmInventoryPicker;ui('inventoryPickCancel').onclick=()=>{state.inventoryPick=null;renderInventoryPicker();refreshMap();};ui('commercialAlertOpen').onclick=()=>setView('listas');
- document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>{closeNavigation(false);setView(e.dataset.view)}));
+ document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>{closeNavigation(false);setView(e.dataset.view);ui('app').scrollIntoView({behavior:'instant',block:'start'});}));
  ['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).addEventListener(id==='filterSearch'?'input':'change',refreshMap));
  ui('resetFilters').addEventListener('click',()=>{['filterBlock','filterStage','filterList','filterArea','filterSearch'].forEach(id=>ui(id).value='');refreshMap()});
  ui('zoomReset').onclick=()=>setZoom(1);
@@ -651,7 +651,7 @@ function renderReservations(){
  const body=ui('reservationsBody');if(!body)return;
  body.replaceChildren();
  if(!admin()){body.innerHTML='<tr><td colspan="6">Solo administración puede consultar esta sección.</td></tr>';return;}
- let pending=ui('pendingSalePanel');if(!pending){pending=document.createElement('div');pending.id='pendingSalePanel';pending.className='panel';ui('reservasView').prepend(pending);}pending.replaceChildren();const heading=document.createElement('h3');heading.textContent='Solicitudes de venta pendientes';pending.append(heading);for(const req of state.pendingSales||[]){const line=document.createElement('div');line.textContent=req.house_id+' · '+sellerName(req.actor)+' ';for(const approve of [true,false]){const b=document.createElement('button');b.className='btn btn-outline';b.textContent=approve?'Confirmar venta':'Rechazar';b.onclick=async()=>{if(!confirm(b.textContent+' '+req.house_id+'?'))return;try{await verifyToken();await remoteRequest('/rest/v1/rpc/allegranza_review_sale',{method:'POST',body:JSON.stringify({p_request_id:req.id,p_approve:approve})});await loadRemote();notify('Solicitud revisada')}catch(e){notify(e.message,true)}};line.append(b);}pending.append(line);}if(!(state.pendingSales||[]).length)pending.append('No hay solicitudes pendientes.');
+ let pending=ui('pendingSalePanel');if(!pending){pending=document.createElement('div');pending.id='pendingSalePanel';pending.className='panel';ui('reservasView').querySelector('.section-header').after(pending);}pending.replaceChildren();const heading=document.createElement('h3');heading.textContent='Solicitudes de venta pendientes';pending.append(heading);for(const req of state.pendingSales||[]){const line=document.createElement('div');line.textContent=req.house_id+' · '+sellerName(req.actor)+' ';for(const approve of [true,false]){const b=document.createElement('button');b.className='btn btn-outline';b.textContent=approve?'Confirmar venta':'Rechazar';b.onclick=async()=>{if(!confirm(b.textContent+' '+req.house_id+'?'))return;try{await verifyToken();await remoteRequest('/rest/v1/rpc/allegranza_review_sale',{method:'POST',body:JSON.stringify({p_request_id:req.id,p_approve:approve})});await loadRemote();notify('Solicitud revisada')}catch(e){notify(e.message,true)}};line.append(b);}pending.append(line);}if(!(state.pendingSales||[]).length)pending.append('No hay solicitudes pendientes.');
  const active=state.reservations.filter(r=>r.status==='activa');
  const countByHouse=new Map();
  for(const r of active)countByHouse.set(r.house_id,(countByHouse.get(r.house_id)||0)+1);
@@ -852,6 +852,10 @@ function setSessionUI(){
  document.body.classList.toggle('available-only',limitedInventory());
  if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
  if(limitedInventory()){ui('tableStatus').value='';if(state.view==='mis')setView('plano');}
+ // Presentation only: signed-in users bypass the project brochure.
+ const wasSignedIn=document.body.classList.contains('session-active');
+ document.body.classList.toggle('session-active',logged);
+ if(logged!==wasSignedIn)window.scrollTo({top:0,behavior:'instant'});
  syncListFilter();
  // Avoid retaining list-based filters when changing from admin to seller/public.
  if(!admin())ui('filterList').value='';
@@ -879,10 +883,13 @@ function setSessionUI(){
 }
 function closeAuthDialog(){
  ui('authModal').classList.add('hidden');
+ const previous=state.authReturnFocus;
  const next=ui('headerLogoutButton').classList.contains('hidden')?ui('headerAuthButton'):ui('headerLogoutButton');
- if(next&&!next.classList.contains('hidden'))next.focus();
+ if(previous?.getClientRects().length&&!previous.closest('[inert]'))previous.focus({preventScroll:true});
+ else if(next&&!next.classList.contains('hidden'))next.focus();
+ state.authReturnFocus=null;
 }
-function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
+function openAuth(mode='signin'){if(ui('authModal').classList.contains('hidden'))state.authReturnFocus=document.activeElement;state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
  ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
  ui('authName').required=mode==='signup';
  for(const id of ['authWhatsapp','authReferral']){ui(id+'Label').classList.toggle('hidden',mode!=='signup');ui(id).required=mode==='signup';ui(id).disabled=mode!=='signup';}
@@ -1091,3 +1098,4 @@ function initRealtime(){
 window.addEventListener('online',()=>{if(state.session)loadRemote().catch(()=>{})});
 window.addEventListener('DOMContentLoaded',init);
 function askHoldComment(h){return new Promise(resolve=>{const dialog=ui('holdCommentModal'),form=ui('holdCommentForm'),input=ui('holdCommentInput'),cancel=ui('holdCommentCancel');ui('holdCommentTitle').textContent='Separar casa '+h.id;input.value='';input.required=advisor();dialog.classList.remove('hidden');input.focus();const finish=value=>{dialog.classList.add('hidden');form.onsubmit=null;cancel.onclick=null;dialog.onclick=null;document.removeEventListener('keydown',key);resolve(value);};const key=e=>{if(e.key==='Escape'){e.preventDefault();finish(null);}};document.addEventListener('keydown',key);cancel.onclick=()=>finish(null);dialog.onclick=e=>{if(e.target===dialog)finish(null);};form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();if(advisor()&&!v){input.setCustomValidity('Escribe un comentario');input.reportValidity();return;}finish(v);};input.oninput=()=>input.setCustomValidity('');input.setCustomValidity('');});}
+

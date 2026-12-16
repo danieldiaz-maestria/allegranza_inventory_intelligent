@@ -74,6 +74,9 @@ async function publicViewport(browser,width){
  try{
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
+  await assertVisible(page.locator('#projectHome'),width+': public brochure is visible');
+  await assertVisible(page.locator('#projectAuth'),width+': brochure sign-in is visible');
+  await page.waitForFunction(()=>{const img=document.querySelector('.hero-image');return img.complete&&img.naturalWidth>0;});
   await assertVisible(page.locator('#headerAuthButton'),width+': top sign-in must always be visible');
   await assertHidden(page.locator('#headerLogoutButton'),width+': logged-out sign-out must be hidden');
   await assertNoPageOverflow(page,width);
@@ -185,6 +188,7 @@ async function advisorListPrivacy(browser,width){
  try{
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Vendedor'),{timeout:12000});
+  await assertHidden(page.locator('#projectHome'),'Seller bypasses project brochure');
   await assertHidden(page.locator('#listFilterField'),'Seller cannot see list filter');
   await assert.equal(await page.locator('#filterList option').count(),1,'Seller must not receive list filter options');
   await assertVisible(page.locator('#headerLogoutButton'),'Seller remains authenticated');
@@ -221,6 +225,7 @@ async function adminViewport(browser){
  try{
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
+  await assertHidden(page.locator('#projectHome'),'Admin bypasses project brochure');
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
   await assertHidden(page.locator('#listFilterField'),'Global pricing no longer filters by assigned list');
   assert.ok(await page.locator('#filterList option').count()>0,'Filter remains structurally available');
@@ -231,17 +236,30 @@ async function adminViewport(browser){
   assert.match(await page.locator('#quickPrice').textContent(),/435\.000\.000/,
     'Admin mobile quick summary should show the authorized commercial price');
   fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'artifacts/responsive/admin-mobile-price-390.png',fullPage:true});
   await page.setViewportSize({width:900,height:800});
   await page.click('#menuToggle');
   await page.locator('[data-view="reservas"]').waitFor({state:'visible',timeout:4000});
   await assertVisible(page.locator('[data-view="reservas"]'),'Admin reservations in drawer');
-  await assertVisible(page.locator('#logoutButton'),'Admin sign-out in drawer');
+  const logout=page.locator('#logoutButton');
+  try{await logout.waitFor({state:'visible',timeout:4000});}
+  catch(error){
+   console.log('ADMIN DRAWER DIAGNOSTIC',JSON.stringify(await logout.evaluate(e=>{
+    const p=e.closest('.sidebar'),b=e.closest('.side-bottom'),st=getComputedStyle(e);
+    return {body:document.body.className,button:e.className,display:st.display,visibility:st.visibility,
+      rect:e.getBoundingClientRect().toJSON(),sideRect:b.getBoundingClientRect().toJSON(),
+      sidebarRect:p.getBoundingClientRect().toJSON(),sideScroll:p.scrollHeight,sidebarHeight:p.clientHeight};
+   })));
+   throw error;
+  }
+  await assertVisible(logout,'Admin sign-out in drawer');
   await page.click('[data-view="reservas"]');
   await assertVisible(page.locator('#reservasView'),'Admin navigation must open reservations');
   await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
   await assertHidden(page.locator('#sidebar'),'Navigating must close the drawer');
   fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'artifacts/responsive/admin-900.png',fullPage:true});
   assert.deepEqual(errors,[],'Admin JavaScript errors');
   console.log('PASS admin 900px: role menu, reservations and logout');
@@ -347,6 +365,7 @@ async function partnerViewport(browser,width){
  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
  await page.locator('#sociosView').waitFor({state:'visible'});
  assert.match(await page.locator('#rolePill').textContent(),/Socio/);
+ await assertHidden(page.locator('#projectHome'),'Partner bypasses project brochure');
  assert.match(await page.locator('#partnerContent').textContent(),/Vendedor de prueba/);
  await assertHidden(page.locator('[data-view="usuarios"]'),'Partner cannot administer users');
  await assertHidden(page.locator('[data-view="reservas"]'),'Partner cannot manage reservations');
@@ -377,6 +396,44 @@ async function registrationFields(browser){
  console.log('PASS signup: required registration fields and login mode');
  }finally{await context.close();}
 }
+async function projectLanding(browser,width){
+ const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'reduce'});
+ await mockApi(context);
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(ROOT+'/',{waitUntil:'networkidle'});
+  await assertVisible(page.locator('#projectAuth'),'Public sign-in visible in the first screen');
+  await page.locator('#projectAuth').click();
+  await assertVisible(page.locator('#authModal'),'Project button opens existing login');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'projectAuth');
+  await page.locator('[data-gallery="all"]').click();
+  await assertVisible(page.locator('#projectGallery'),'Gallery opens');
+  assert.equal(await page.locator('#galleryCount').textContent(),'01 / 27');
+  for(let i=0;i<27;i++){
+   await page.waitForFunction(()=>{const img=document.getElementById('galleryImage');return img.complete&&img.naturalWidth>0;});
+   await page.locator('#galleryNext').click();
+  }
+  assert.equal(await page.locator('#galleryCount').textContent(),'01 / 27');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#galleryCount').textContent(),'27 / 27');
+  await page.keyboard.press('Escape');
+  await assertHidden(page.locator('#projectGallery'),'Gallery closes by keyboard');
+  await page.locator('.hero-actions a[href="#app"]').click();
+  await page.waitForFunction(()=>Math.abs(document.getElementById('app').getBoundingClientRect().top)<3);
+  await assertNoPageOverflow(page,width);
+  assert.deepEqual(errors,[]);
+  for(const image of await page.locator('.project-home img').all()){
+   await image.scrollIntoViewIfNeeded();
+   await image.evaluate(async el=>{await el.decode();});
+  }
+  await page.evaluate(()=>window.scrollTo(0,0));
+  fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.screenshot({path:'artifacts/responsive/project-landing-'+width+'.png',fullPage:true});
+  console.log('PASS editorial landing '+width+'px: hero, existing auth, 27 renders, anchor and no overflow');
+ }finally{await context.close();}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
@@ -386,6 +443,8 @@ async function main(){
   for(const width of [1920,1440,1200,1100,1099,1024,900,768,540,390,320]){
    await publicViewport(browser,width);
   }
+  await projectLanding(browser,1440);
+  await projectLanding(browser,390);
   await registrationFields(browser);
   await adminViewport(browser);
   await advisorListPrivacy(browser,390);
@@ -400,3 +459,4 @@ async function main(){
  }
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+

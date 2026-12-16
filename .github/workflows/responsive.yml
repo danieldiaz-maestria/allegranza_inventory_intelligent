@@ -7,6 +7,10 @@ on:
       - styles.css
       - app.js
       - assets/isometric.js
+      - assets/design.css
+      - assets/project.js
+      - assets/project/**
+      - assets/fonts/**
       - scripts/check-responsive.cjs
       - .github/workflows/responsive.yml
   pull_request:
@@ -15,6 +19,10 @@ on:
       - styles.css
       - app.js
       - assets/isometric.js
+      - assets/design.css
+      - assets/project.js
+      - assets/project/**
+      - assets/fonts/**
       - scripts/check-responsive.cjs
   workflow_dispatch:
 
@@ -45,3 +53,4 @@ jobs:
           path: artifacts/responsive/
           if-no-files-found: ignore
           retention-days: 7
+

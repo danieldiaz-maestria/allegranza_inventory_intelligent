@@ -3,18 +3,89 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b1730" />
-  <meta name="description" content="Allegranza Smart Inventory: gestión interactiva y en tiempo real del inventario de 124 viviendas." />
-  <title>Allegranza · Inventario inteligente</title>
+  <meta name="theme-color" content="#222923" />
+  <meta name="description" content="Descubre Allegranza, proyecto residencial en Popayán. Explora sus viviendas, zonas sociales y plano interactivo." />
+  <title>Allegranza · Una nueva forma de vivir</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./assets/design.css" />
+  <link rel="preload" href="./assets/project/fachadas-ocaso.webp" as="image" />
 </head>
-<body class="public-mode">
-<div id="app">
+<body class="public-mode available-only">
+<section id="projectHome" class="project-home" aria-label="Conoce Allegranza">
+  <div class="project-hero" id="inicio">
+    <img class="hero-image" src="./assets/project/fachadas-ocaso.webp" alt="Fachadas contemporáneas de las viviendas Allegranza al atardecer" fetchpriority="high" width="1365" height="768">
+    <div class="hero-shade"></div>
+    <header class="project-header">
+      <a href="#inicio" class="project-brand" aria-label="Allegranza, inicio">
+        <span class="brand-mark">A<span>✧</span></span>
+        <span class="project-wordmark">ALLEGRANZA<small>PROYECTO RESIDENCIAL</small></span>
+      </a>
+      <nav class="project-nav" aria-label="Navegación del proyecto">
+        <a href="#proyecto">El proyecto</a><a href="#viviendas">Viviendas</a><a href="#zonas-sociales">Zonas sociales</a>
+      </nav>
+      <button type="button" class="project-access" id="projectAuth">Iniciar sesión <span aria-hidden="true">↗</span></button>
+    </header>
+    <div class="hero-content">
+      <p class="project-kicker"><span></span> POPAYÁN, COLOMBIA</p>
+      <h1>Una nueva<br>forma de <em>vivir.</em></h1>
+      <p class="hero-description">Arquitectura contemporánea, espacios que inspiran y el privilegio de disfrutar cada día en casa.</p>
+      <div class="hero-actions"><a href="#app" class="project-button project-button-gold">Explorar disponibilidad <span aria-hidden="true">↗</span></a><a href="#proyecto" class="project-button project-button-text">Conoce el proyecto <span aria-hidden="true">↓</span></a></div>
+    </div>
+    <div class="hero-bottom">
+      <span>ALLEGRANZA · POPAYÁN</span>
+      <span>Imagen de referencia arquitectónica</span>
+    </div>
+  </div>
+  <section class="project-intro project-section" id="proyecto" aria-labelledby="project-heading">
+    <div class="project-intro-copy reveal">
+      <p class="project-kicker dark-kicker"><span></span> EL PROYECTO</p>
+      <h2 id="project-heading">Un lugar para<br> <em>hacerlo tuyo.</em></h2>
+      <p>Un proyecto residencial que reúne un lenguaje arquitectónico contemporáneo con entornos verdes y espacios para encontrarse, descansar y compartir.</p>
+      <p>Descubre las viviendas, las zonas sociales y la implantación del proyecto en Popayán.</p>
+      <a href="#app" class="project-inline-link">Consultar viviendas <span aria-hidden="true">↗</span></a>
+      <div class="project-facts">
+        <div><strong>2</strong><span>Tipologías</span></div><div><strong>4</strong><span>Etapas</span></div>
+      </div>
+    </div>
+    <figure class="intro-visual reveal">
+      <img src="./assets/project/porteria.webp" alt="Perspectiva arquitectónica de la portería de Allegranza" width="1200" height="531" loading="lazy" decoding="async">
+      <figcaption>Acceso al conjunto residencial</figcaption>
+    </figure>
+  </section>
+  <section class="residences-section project-section" id="viviendas" aria-labelledby="residences-heading">
+    <div class="project-section-heading reveal"><div><p class="project-kicker dark-kicker"><span></span> LAS VIVIENDAS</p><h2 id="residences-heading">Espacios para <em>sentirte en casa.</em></h2></div><button type="button" class="project-inline-link" data-gallery="interiors">Ver interiores <span aria-hidden="true">↗</span></button></div>
+    <div class="residences-grid">
+      <button type="button" class="photo-tile residence-photo reveal" data-gallery="homes"><img src="./assets/project/fachadas-perspectiva.webp" loading="lazy" decoding="async" alt="Conjunto de fachadas contemporáneas" width="1200" height="675"><span class="photo-caption"><span>Arquitectura exterior</span><span aria-hidden="true">↗</span></span></button>
+      <button type="button" class="photo-tile residence-photo reveal" data-gallery="interiors"><img src="./assets/project/sala-luminosa.webp" loading="lazy" decoding="async" alt="Sala y comedor con grandes ventanas y acabados en madera" width="1200" height="678"><span class="photo-caption"><span>Diseño interior</span><span aria-hidden="true">↗</span></span></button>
+    </div>
+    <div class="typology-strip reveal"><div><span>Tipologías del proyecto</span><strong>104,5 m² <i> / </i> 108 m²</strong></div><a href="#app" class="project-button project-button-dark">Conoce las viviendas <span aria-hidden="true">↗</span></a></div>
+  </section>
+  <section class="amenities-section project-section" id="zonas-sociales" aria-labelledby="amenities-heading">
+    <div class="project-section-heading reveal"><div><p class="project-kicker"><span></span> LA VIDA EN ALLEGRANZA</p><h2 id="amenities-heading">Más allá de <em>tu hogar.</em></h2></div><p class="amenities-description">Espacios pensados para disfrutar al aire libre, compartir y hacer de cada día un momento especial.</p></div>
+    <div class="amenity-grid">
+      <button type="button" class="photo-tile amenity-photo reveal" data-gallery="pool"><img src="./assets/project/piscina.webp" alt="Piscina y terraza en el render del proyecto" width="1200" height="532" loading="lazy" decoding="async"><span class="photo-caption"><span>Piscina</span><span aria-hidden="true">↗</span></span></button>
+      <button type="button" class="photo-tile amenity-photo reveal" data-gallery="green"><img src="./assets/project/zonas-verdes.webp" alt="Canchas y jardines del proyecto" width="1200" height="530" loading="lazy" decoding="async"><span class="photo-caption"><span>Deporte y naturaleza</span><span aria-hidden="true">↗</span></span></button>
+      <button type="button" class="photo-tile amenity-photo reveal" data-gallery="club"><img src="./assets/project/club-social.webp" alt="Edificación de zonas sociales" width="1200" height="528" loading="lazy" decoding="async"><span class="photo-caption"><span>Club social</span><span aria-hidden="true">↗</span></span></button>
+    </div>
+    <button type="button" class="project-inline-link all-gallery" data-gallery="all">Explorar galería completa <span aria-hidden="true">↗</span></button>
+  </section>
+  <section class="availability-intro" aria-labelledby="availability-heading">
+    <div class="reveal"><p class="project-kicker dark-kicker"><span></span> TU PRÓXIMO HOGAR</p><h2 id="availability-heading">Encuentra tu lugar<br> en <em>Allegranza.</em></h2></div>
+    <div class="reveal"><p>Explora el plano interactivo y consulta las viviendas disponibles. La disponibilidad se actualiza desde el inventario del proyecto.</p><a href="#app" class="project-button project-button-dark">Abrir plano interactivo <span aria-hidden="true">↓</span></a></div>
+    <p class="render-note">Imágenes arquitectónicas ilustrativas del proyecto.</p>
+  </section>
+</section>
+<dialog id="projectGallery" class="project-gallery" aria-labelledby="galleryTitle">
+  <div class="gallery-top"><div><p class="project-kicker">ALLEGRANZA</p><h2 id="galleryTitle">Galería del proyecto</h2></div><button type="button" class="gallery-close" id="galleryClose" aria-label="Cerrar galería">×</button></div>
+  <div class="gallery-stage"><button type="button" class="gallery-arrow" id="galleryPrev" aria-label="Imagen anterior">‹</button><img id="galleryImage" alt="" width="1200" height="800"><button type="button" class="gallery-arrow" id="galleryNext" aria-label="Imagen siguiente">›</button></div>
+  <div class="gallery-bottom"><p id="galleryCaption" aria-live="polite"></p><span id="galleryCount"></span></div>
+</dialog>
+<div id="app" tabindex="-1">
   <aside class="sidebar" id="sidebar" aria-label="Navegación y sesión de Allegranza">
     <div class="sidebar-brand-row">
       <div class="brand">
         <div class="brand-mark">A<span>✧</span></div>
-        <div><strong>ALLEGRANZA</strong><small>SMART INVENTORY</small></div>
+        <div><strong>ALLEGRANZA</strong><small>GESTIÓN COMERCIAL</small></div>
       </div>
       <button id="menuClose" class="menu-close" type="button" aria-label="Cerrar menú" title="Cerrar menú">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -22,6 +93,7 @@
     </div>
     <div class="side-label">GESTIÓN COMERCIAL</div>
     <nav class="nav" aria-label="Navegación principal">
+      <a class="project-back-link" href="#inicio"><span class="nav-icon" aria-hidden="true">↖</span> Conocer el proyecto</a>
       <button class="nav-item hidden" data-view="socios"><span class="nav-icon">◆</span> Portal ejecutivo</button>
       <button class="nav-item active" data-view="plano"><span class="nav-icon">▦</span> Plano interactivo</button>
       <button class="nav-item hidden" data-view="listas"><span class="nav-icon">▤</span> Listas comerciales</button>
@@ -33,7 +105,7 @@
     </nav>
     <div class="side-bottom">
       <div class="secure-tag"><span class="secure-dot"></span><span id="connectionLabel">Vista de demostración</span></div>
-      <div class="side-info">Proyecto residencial<br><strong id="dynamicHousingTotal">124 viviendas · 4 etapas</strong><br>Popayán, Cauca</div>
+      <div class="side-info">Proyecto residencial<br><strong id="dynamicHousingTotal">Proyecto residencial · 4 etapas</strong><br>Popayán, Cauca</div>
       <button id="authButton" class="btn btn-light btn-full">Iniciar sesión</button>
       <button id="logoutButton" class="btn btn-ghost btn-full hidden">Cerrar sesión</button>
       <p class="side-note">Las X del plano original son referencias gráficas, no ventas confirmadas.</p>
@@ -71,14 +143,14 @@
     </div></section>
 
     <div id="commercialAlert" class="notice hidden" role="status"><strong>Ampliación de inventario</strong> <span id="commercialAlertText"></span> <button id="commercialAlertOpen" class="btn btn-outline" type="button">Revisar viviendas</button></div>
-    <div id="demoBanner" class="notice"><strong>Vista pública.</strong> Consulta el estado de las 124 viviendas sin precios ni información comercial. Regístrate y confirma tu correo para solicitar que administración te active como vendedor.</div>
+    <div id="demoBanner" class="notice"><strong>Vista pública.</strong> Consulta únicamente las viviendas disponibles. Los precios requieren autorización como vendedor.</div>
 
     <section id="planoView" class="view visible">
       <div class="workspace">
         <div class="panel map-panel">
           <div class="panel-heading map-heading">
   <div><span class="eyebrow teal">MASTERPLAN INTERACTIVO</span><h2 id="mapHeading">Allegranza en perspectiva</h2>
-    <p id="dynamicMapCaption" class="map-heading-caption">Explora las 124 casas, selecciona una vivienda y consulta su estado comercial.</p></div>
+    <p id="dynamicMapCaption" class="map-heading-caption">Explora las viviendas disponibles del proyecto.</p></div>
   <div class="heading-end"><button class="control-btn" id="resetFilters">Limpiar filtros</button><button class="control-btn" id="zoomReset" title="Volver a escala normal">Restablecer zoom</button></div>
 </div>
 <div class="map-mode-toolbar">
@@ -92,7 +164,7 @@
       <span>Plano original</span>
     </button>
   </div>
-  <span id="mapModeLabel" class="map-mode-caption">Implantación v04 · 124 viviendas; G completa según escenario aprobado.</span>
+  <span id="mapModeLabel" class="map-mode-caption">Plano del proyecto · viviendas disponibles</span>
   <button id="mobileFiltersToggle" class="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="mapFilters">Filtrar casas <span aria-hidden="true">⌄</span></button>
 </div>
           <div class="filter-row" id="mapFilters"><label><span>Manzana</span><select id="filterBlock"><option value="">Todas</option></select></label><label><span>Etapa</span><select id="filterStage"><option value="">Todas</option><option value="1">Etapa 1</option><option value="2">Etapa 2</option><option value="3">Etapa 3</option><option value="4">Etapa 4</option></select></label><label id="listFilterField" class="hidden"><span>Lista</span><select id="filterList"><option value="">Todas</option></select></label><label><span>Área</span><select id="filterArea"><option value="">Todas</option><option value="104.5">104,5 m²</option><option value="108">108 m²</option></select></label><label class="search-label"><span>Buscar casa</span><input id="filterSearch" placeholder="Ej. G06 o A40" /></label></div>
@@ -100,8 +172,8 @@
             <div id="inventoryPickBar" class="notice hidden"><strong id="inventoryPickCount"></strong> · Azul: seleccionada. <button type="button" class="btn btn-primary" id="inventoryPickConfirm">Habilitar selección</button> <button type="button" class="btn btn-outline" id="inventoryPickCancel">Cancelar</button></div>
 <div class="map-wrap" id="mapWrap">
               <div class="map-inner" id="mapInner">
-                <img id="planImage" src="./assets/plano-allegranza-v04.svg" alt="Implantación v04 de Allegranza con 124 viviendas, G completa según escenario aprobado"/>
-                <svg id="planOverlay" aria-label="Vista isométrica interactiva de las 124 viviendas" viewBox="0 0 1350 1000" xmlns="http://www.w3.org/2000/svg"></svg>
+                <img id="planImage" src="./assets/plano-allegranza-v04.svg" alt="Implantación v04 de Allegranza"/>
+                <svg id="planOverlay" aria-label="Plano interactivo de viviendas disponibles" viewBox="0 0 1350 1000" xmlns="http://www.w3.org/2000/svg"></svg>
               </div>
               <div class="map-scene-note" id="mapSceneNote"><span class="scene-note-dot"></span> Representación isométrica esquemática</div>
               <div class="map-house-tooltip hidden" id="mapTooltip" aria-hidden="true"></div>
@@ -129,7 +201,7 @@
           </div>
           <div class="map-footer"><div class="legend"><span><i class="status-key available"></i> Disponible</span><span><i class="status-key separated" style="background:#3b82f6"></i> Separada</span><span><i class="status-key reserved"></i> Reservada</span><span><i class="status-key sold"></i> Vendida</span><span><i class="status-key locked"></i> No habilitada</span><span><i class="status-key selected"></i> Seleccionada</span></div><span class="map-gesture-hint">Usa + y − para acercar o alejar; desliza el plano para explorar.</span></div>
         </div>
-        <aside class="panel detail-panel" id="houseDetailPanel" tabindex="-1"><div class="detail-heading"><span class="eyebrow teal" id="detailEyebrow">DETALLE DE VIVIENDA</span><span class="number-chip" id="detailNumber">—</span></div><div id="detailContent" class="detail-content"><div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic sobre uno de los círculos del plano para consultar la lista, tipología, precio y estado comercial.</p></div></div></aside>
+        <aside class="panel detail-panel" id="houseDetailPanel" tabindex="-1"><div class="detail-heading"><span class="eyebrow teal" id="detailEyebrow">DETALLE DE VIVIENDA</span><span class="number-chip" id="detailNumber">—</span></div><div id="detailContent" class="detail-content"><div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Selecciona una vivienda en el plano para consultar su información.</p></div></div></aside>
       </div>
     </section>
 
@@ -196,8 +268,8 @@
     </section>
 
     <section id="actividadView" class="view"><div class="section-header"><div><span class="eyebrow teal">TRAZABILIDAD COMERCIAL</span><h2>Registro de cambios</h2><p>Los cambios reales son registrados por la base de datos con fecha, usuario y operación. Disponible únicamente para el administrador.</p></div></div><div class="panel audit-panel" id="auditContent"><div class="empty-detail">Inicia sesión con un perfil administrador para consultar el historial.</div></div></section>
-    <footer class="main-footer"><span>ALLEGRANZA · Gestión comercial de viviendas</span><span>Inventario de viviendas por tipología · <span id="syncText">Datos base</span></span></footer>
     <section id="sociosView" class="view"><div class="partner-banner"><span class="eyebrow">ALLEGRANZA · PORTAL DE SOCIOS</span><h2 id="partnerWelcome">Centro ejecutivo</h2><p>Seguimiento de tu equipo y del proyecto residencial.</p></div><div class="partner-toolbar"><label>Desde <input type="date" id="partnerFrom"></label><label>Hasta <input type="date" id="partnerTo"></label><button class="btn btn-primary" id="partnerFilter">Consultar</button><button class="btn btn-outline" id="partnerReset">Todo el historial</button><button class="btn btn-outline" id="partnerPrint">Informe PDF / imprimir</button><button class="btn btn-outline" id="partnerCSV">Exportar CSV</button></div><div id="partnerContent" aria-live="polite"></div></section>
+    <footer class="main-footer"><span>ALLEGRANZA · Gestión comercial de viviendas</span><span>Inventario de viviendas por tipología · <span id="syncText">Datos base</span></span></footer>
   </main>
 </div>
 
@@ -218,5 +290,6 @@
   <script src="./assets/commercial.js" defer></script>
   <script src="./assets/partners.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./assets/project.js" defer></script>
 </body>
 </html>
