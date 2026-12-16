@@ -583,6 +583,7 @@ function renderKPIs(){
  const caption=ui('dynamicMapCaption');if(caption)caption.textContent='Explora las '+total+' casas y consulta su estado comercial.';
  if(state.view==='plano')ui('viewSubtitle').textContent='Estado actualizado de las '+total+' viviendas del proyecto.';
  ui('kpiTotal').textContent=total;
+ if(ui('projectHousingTotal'))ui('projectHousingTotal').textContent=total;
  setMetricRing('kpiAvailable',nums.disponible,total);
  setMetricRing('kpiSeparated',nums.separada,total);
  setMetricRing('kpiReserved',nums.reservada,total);
@@ -846,6 +847,10 @@ async function loadRemote(){
 function setSessionUI(){
  const logged=Boolean(state.session),publicMode=publicViewer();
  document.body.classList.toggle('public-mode',publicMode);
+ // Presentation only: signed-in users bypass the project brochure.
+ const wasSignedIn=document.body.classList.contains('session-active');
+ document.body.classList.toggle('session-active',logged);
+ if(logged!==wasSignedIn)window.scrollTo({top:0,behavior:'instant'});
  syncListFilter();
  // Avoid retaining list-based filters when changing from admin to seller/public.
  if(!admin())ui('filterList').value='';
@@ -873,10 +878,13 @@ function setSessionUI(){
 }
 function closeAuthDialog(){
  ui('authModal').classList.add('hidden');
+ const previous=state.authReturnFocus;
  const next=ui('headerLogoutButton').classList.contains('hidden')?ui('headerAuthButton'):ui('headerLogoutButton');
- if(next&&!next.classList.contains('hidden'))next.focus();
+ if(previous?.getClientRects().length&&!previous.closest('[inert]'))previous.focus({preventScroll:true});
+ else if(next&&!next.classList.contains('hidden'))next.focus();
+ state.authReturnFocus=null;
 }
-function openAuth(mode='signin'){state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
+function openAuth(mode='signin'){if(ui('authModal').classList.contains('hidden'))state.authReturnFocus=document.activeElement;state.authMode=mode;ui('authModal').classList.remove('hidden');ui('authError').classList.add('hidden');ui('authTitle').textContent=mode==='signin'?'Accede a tu inventario':'Crear cuenta pública';ui('authSubmit').textContent=mode==='signin'?'Iniciar sesión':'Crear cuenta';ui('authSwitch').textContent=mode==='signin'?'Crear cuenta pública':'Ya tengo cuenta · Iniciar sesión';ui('authPassword').setAttribute('autocomplete',mode==='signin'?'current-password':'new-password');
  ui('authNameLabel').classList.toggle('hidden',mode!=='signup');
  ui('authName').required=mode==='signup';
  for(const id of ['authWhatsapp','authReferral']){ui(id+'Label').classList.toggle('hidden',mode!=='signup');ui(id).required=mode==='signup';ui(id).disabled=mode!=='signup';}
@@ -1085,3 +1093,4 @@ function initRealtime(){
 window.addEventListener('online',()=>{if(state.session)loadRemote().catch(()=>{})});
 window.addEventListener('DOMContentLoaded',init);
 function askHoldComment(h){return new Promise(resolve=>{const dialog=ui('holdCommentModal'),form=ui('holdCommentForm'),input=ui('holdCommentInput'),cancel=ui('holdCommentCancel');ui('holdCommentTitle').textContent='Separar casa '+h.id;input.value='';input.required=advisor();dialog.classList.remove('hidden');input.focus();const finish=value=>{dialog.classList.add('hidden');form.onsubmit=null;cancel.onclick=null;dialog.onclick=null;document.removeEventListener('keydown',key);resolve(value);};const key=e=>{if(e.key==='Escape'){e.preventDefault();finish(null);}};document.addEventListener('keydown',key);cancel.onclick=()=>finish(null);dialog.onclick=e=>{if(e.target===dialog)finish(null);};form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();if(advisor()&&!v){input.setCustomValidity('Escribe un comentario');input.reportValidity();return;}finish(v);};input.oninput=()=>input.setCustomValidity('');input.setCustomValidity('');});}
+
