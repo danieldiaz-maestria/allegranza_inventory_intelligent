@@ -80,7 +80,9 @@ async function publicViewport(browser,width){
   await assertVisible(page.locator('#headerAuthButton'),width+': top sign-in must always be visible');
   await assertHidden(page.locator('#headerLogoutButton'),width+': logged-out sign-out must be hidden');
   await assertNoPageOverflow(page,width);
-  await assertHidden(page.locator('.commercial-summary'),'Public cannot see percentages');
+  await assertHidden(page.locator('#commercialSummary'),'Public cannot see any commercial summary');
+  assert.equal(await page.locator('#commercialSummary').evaluate(e=>e.hidden),true,'Public summary must be natively hidden');
+  assert.equal(await page.locator('#kpiTotal').textContent(),'—','Public summary must not contain a total');
   assert.equal(await page.locator('#planOverlay [data-house]').count(),16,'Only available markers');
   if(width<=700){
    const height=await page.locator('#mapWrap').evaluate(e=>e.getBoundingClientRect().height);
@@ -208,7 +210,8 @@ async function advisorListPrivacy(browser,width){
   await assertHidden(page.locator('#catalogListHead'),'Seller catalog cannot show list column');
   assert.equal(await page.locator('#inventoryBody tr:first-child td').count(),5,'Seller catalog has five public/commercial columns');
   await assertHidden(page.locator('[data-view="mis"]'),'Seller cannot view nonavailable portfolio');
-  await assertHidden(page.locator('.commercial-summary'),'Seller cannot see percentages');
+  await assertHidden(page.locator('#commercialSummary'),'Seller cannot see any commercial summary');
+  assert.equal(await page.locator('#commercialSummary').evaluate(e=>e.hidden),true);
   assert.equal(await page.locator('#inventoryBody tr').count(),15,'Only available homes in seller catalog');
   await assertNoPageOverflow(page,width);
   assert.deepEqual(errors,[],'Seller browser JavaScript errors');
@@ -226,6 +229,8 @@ async function adminViewport(browser){
   await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertHidden(page.locator('#projectHome'),'Admin bypasses project brochure');
+  await assertVisible(page.locator('#commercialSummary'),'Admin retains commercial summary');
+  assert.equal(await page.locator('#kpiTotal').textContent(),'124');
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
   await assertHidden(page.locator('#listFilterField'),'Global pricing no longer filters by assigned list');
   assert.ok(await page.locator('#filterList option').count()>0,'Filter remains structurally available');
@@ -366,13 +371,17 @@ async function partnerViewport(browser,width){
  await page.locator('#sociosView').waitFor({state:'visible'});
  assert.match(await page.locator('#rolePill').textContent(),/Socio/);
  await assertHidden(page.locator('#projectHome'),'Partner bypasses project brochure');
+ await assertVisible(page.locator('#commercialSummary'),'Partner retains commercial summary');
  assert.match(await page.locator('#partnerContent').textContent(),/Vendedor de prueba/);
  await assertHidden(page.locator('[data-view="usuarios"]'),'Partner cannot administer users');
  await assertHidden(page.locator('[data-view="reservas"]'),'Partner cannot manage reservations');
  await page.locator('#partnerFilter').click();
  await assertNoPageOverflow(page,width);
- await page.locator('#headerLogoutButton').click();
+ const hiddenOnLogout=await page.evaluate(()=>{document.getElementById('headerLogoutButton').click();return document.getElementById('commercialSummary').hidden;});
+ assert.equal(hiddenOnLogout,true,'Summary must disappear synchronously on logout');
  await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+ await assertHidden(page.locator('#commercialSummary'),'Public summary remains hidden after partner logout');
+ assert.equal(await page.locator('#kpiTotal').textContent(),'—','Previous commercial total cleared after logout');
  assert.equal(await page.locator('#partnerContent').textContent(),'');
  assert.deepEqual(errors,[]);
  console.log('PASS partner '+width+'px: executive dashboard, permissions and logout');
@@ -434,12 +443,23 @@ async function projectLanding(browser,width){
   console.log('PASS editorial landing '+width+'px: hero, existing auth, 27 renders, anchor and no overflow');
  }finally{await context.close();}
 }
+async function coldPublicSummary(browser){
+ const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:1280,height:800}});
+ try{
+  await context.route('**/*.css*',route=>route.abort());
+  const page=await context.newPage();await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await assertHidden(page.locator('#commercialSummary'),'Summary hidden even before JS or external CSS loads');
+  assert.equal(await page.locator('#kpiTotal').textContent(),'—');
+  console.log('PASS public summary fail-closed HTML');
+ }finally{await context.close();}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
  try{
   await waitServer();
   browser=await chromium.launch({headless:true});
+  await coldPublicSummary(browser);
   for(const width of [1920,1440,1200,1100,1099,1024,900,768,540,390,320]){
    await publicViewport(browser,width);
   }
