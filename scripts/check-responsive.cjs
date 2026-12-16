@@ -237,6 +237,7 @@ async function adminViewport(browser){
   assert.match(await page.locator('#quickPrice').textContent(),/435\.000\.000/,
     'Admin mobile quick summary should show the authorized commercial price');
   fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'artifacts/responsive/admin-mobile-price-390.png',fullPage:true});
   await page.setViewportSize({width:900,height:800});
   await page.click('#menuToggle');
@@ -259,6 +260,7 @@ async function adminViewport(browser){
   await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
   await assertHidden(page.locator('#sidebar'),'Navigating must close the drawer');
   fs.mkdirSync('artifacts/responsive',{recursive:true});
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'artifacts/responsive/admin-900.png',fullPage:true});
   assert.deepEqual(errors,[],'Admin JavaScript errors');
   console.log('PASS admin 900px: role menu, reservations and logout');

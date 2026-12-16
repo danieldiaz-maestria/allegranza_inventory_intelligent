@@ -229,6 +229,9 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 .inventory-table th{background:#eee9df;color:#575c50;border-color:var(--line);font-size:10px}
 .inventory-table td{color:#4d514a;border-color:#e9e4da}.inventory-table td:first-child{color:var(--ink)}
 .inventory-table tbody tr:hover{background:#f3eee1}
+#pendingSalePanel{padding:18px 20px;margin-bottom:16px;color:var(--quiet);font-size:13px}
+#pendingSalePanel h3{font:400 27px/1.1 var(--display);color:var(--ink);margin:0 0 12px}
+#pendingSalePanel>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .audit-event{border-color:var(--line)}.audit-bullet{background:#9c855d}
 .partner-banner{position:relative;background:linear-gradient(105deg,#26392ce8,#27392bc9),url("./project/club-social.webp") center 48%/cover;color:#fffdf5;border-radius:5px;padding:30px}
 .partner-banner h2{font:400 43px/1 var(--display);color:white}
