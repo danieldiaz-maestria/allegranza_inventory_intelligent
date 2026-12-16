@@ -26,7 +26,7 @@ function mockApi(context,role='consulta'){
   const u=new URL(route.request().url());
   let payload=[];
   if(u.pathname.endsWith('/rpc/allegranza_public_snapshot')){
-   payload=houses.map((h,i)=>({id:h.id,status:i<15?'disponible':'no_habilitada'}));
+   payload=houses.map((h,i)=>({id:h.id,status:(i<15||h.id==='A40')?'disponible':'no_habilitada'}));
   }else if(u.pathname.includes('/auth/v1/token')){
    payload=session;
   }else if(u.pathname.includes('/auth/v1/user')){
@@ -77,6 +77,8 @@ async function publicViewport(browser,width){
   await assertVisible(page.locator('#headerAuthButton'),width+': top sign-in must always be visible');
   await assertHidden(page.locator('#headerLogoutButton'),width+': logged-out sign-out must be hidden');
   await assertNoPageOverflow(page,width);
+  await assertHidden(page.locator('.commercial-summary'),'Public cannot see percentages');
+  assert.equal(await page.locator('#planOverlay [data-house]').count(),16,'Only available markers');
   if(width<=700){
    const height=await page.locator('#mapWrap').evaluate(e=>e.getBoundingClientRect().height);
    assert.ok(height<=330,width+': map must have compact height: '+height);
@@ -201,12 +203,9 @@ async function advisorListPrivacy(browser,width){
   await assertVisible(page.locator('#catalogoView'),'Seller catalog visible');
   await assertHidden(page.locator('#catalogListHead'),'Seller catalog cannot show list column');
   assert.equal(await page.locator('#inventoryBody tr:first-child td').count(),5,'Seller catalog has five public/commercial columns');
-  if(width<=700){
-   await page.click('#menuToggle');
-   await page.locator('[data-view="mis"]').waitFor({state:'visible'});
-  }
-  await page.locator('[data-view="mis"]').click();
-  await assertHidden(page.locator('#myListHead'),'Seller portfolio cannot show list column');
+  await assertHidden(page.locator('[data-view="mis"]'),'Seller cannot view nonavailable portfolio');
+  await assertHidden(page.locator('.commercial-summary'),'Seller cannot see percentages');
+  assert.equal(await page.locator('#inventoryBody tr').count(),15,'Only available homes in seller catalog');
   await assertNoPageOverflow(page,width);
   assert.deepEqual(errors,[],'Seller browser JavaScript errors');
   console.log('PASS seller '+width+'px: no list filter, labels, or columns; authorized prices retained');
