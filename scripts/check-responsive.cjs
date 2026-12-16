@@ -5,6 +5,7 @@ const {spawn}=require('node:child_process');
 const {chromium}=require('playwright');
 const PORT=8765;
 const ROOT='http://127.0.0.1:'+PORT;
+const INVENTORY=ROOT+'/inventario.html';
 const USER_ID='00000000-0000-4000-8000-000000000111';
 const houses=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
 const session={
@@ -77,8 +78,16 @@ async function assertAccessPage(page,width){
 async function returnToProject(page){
  await page.locator('.access-back').click();
  await page.waitForURL(ROOT+'/');
- await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
  await assertVisible(page.locator('#projectHome'),'Return link opens the public project');
+ assert.equal(await page.locator('#app,#mapWrap,#commercialSummary').count(),0,'Public project has no inventory markup');
+}
+async function openPublicInventory(page){
+ await page.locator('.hero-actions a[href="./inventario.html"]').click();
+ await page.waitForURL(INVENTORY);
+ await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+ assert.equal(await page.locator('#projectHome,#projectGallery').count(),0,'Independent inventory does not load the brochure');
+ await assertVisible(page.locator('#mapWrap'),'Public availability remains accessible without a session');
+ assert.equal(page.context().pages().length,1,'Navigation uses the same tab');
 }
 async function publicViewport(browser,width){
  const context=await browser.newContext({viewport:{width,height:800},deviceScaleFactor:1});
@@ -87,11 +96,9 @@ async function publicViewport(browser,width){
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  try{
-  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
-  await assertVisible(page.locator('#projectHome'),width+': public brochure is visible');
-  await assertVisible(page.locator('#projectAuth'),width+': brochure sign-in is visible');
-  await page.waitForFunction(()=>{const img=document.querySelector('.hero-image');return img.complete&&img.naturalWidth>0;});
+  assert.equal(await page.locator('#projectHome,#projectGallery').count(),0,width+': independent availability page has no brochure');
   await assertVisible(page.locator('#headerAuthButton'),width+': top sign-in must always be visible');
   await assertHidden(page.locator('#headerLogoutButton'),width+': logged-out sign-out must be hidden');
   await assertNoPageOverflow(page,width);
@@ -172,6 +179,7 @@ async function publicViewport(browser,width){
    await page.click('#authButton');
    await assertAccessPage(page,width);
    await returnToProject(page);
+   await openPublicInventory(page);
   }
   await page.click('#headerAuthButton');
   await assertAccessPage(page,width);
@@ -181,14 +189,16 @@ async function publicViewport(browser,width){
    await page.locator('#authEmail').fill('prueba@example.invalid');
    await page.locator('#authPassword').fill('example-password');
    await page.locator('#authSubmit').click();
-   await page.waitForURL(ROOT+'/');
+   await page.waitForURL(INVENTORY);
    await page.waitForFunction(()=>!document.getElementById('headerLogoutButton').classList.contains('hidden'),{timeout:12000});
    await assertVisible(page.locator('#headerLogoutButton'),width+': logout must be available after login');
    await assertHidden(page.locator('#projectHome'),width+': successful login bypasses public project');
    await page.locator('#headerLogoutButton').click();
-   await page.waitForFunction(()=>!document.getElementById('headerAuthButton').classList.contains('hidden'),{timeout:12000});
-   await assertVisible(page.locator('#headerAuthButton'),width+': login must return after logout');
-  }else{await returnToProject(page);}
+   await page.waitForURL(ROOT+'/');
+   await assertVisible(page.locator('#projectHome'),width+': logout returns to commercial project');
+   assert.equal(await page.locator('#app').count(),0,'No inventory on the project after logout');
+   await openPublicInventory(page);
+  }else{await returnToProject(page);await openPublicInventory(page);}
   if(width===1440||width===1024||width===390){
    fs.mkdirSync('artifacts/responsive',{recursive:true});
    await page.screenshot({path:'artifacts/responsive/public-'+width+'.png',fullPage:true});
@@ -204,7 +214,7 @@ async function advisorListPrivacy(browser,width){
  const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Vendedor'),{timeout:12000});
   await assertHidden(page.locator('#projectHome'),'Seller bypasses project brochure');
   await assertHidden(page.locator('#listFilterField'),'Seller cannot see list filter');
@@ -242,7 +252,7 @@ async function adminViewport(browser){
  const page=await context.newPage(),errors=[];
  page.on('pageerror',err=>errors.push(err.message));
  try{
-  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertHidden(page.locator('#projectHome'),'Admin bypasses project brochure');
   await assertVisible(page.locator('#commercialSummary'),'Admin retains commercial summary');
@@ -312,7 +322,7 @@ async function mobileScrollChaining(browser){
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
   // The public view intentionally collapses full house details, so add a
   // test-only continuation section to verify document-scroll handoff.
@@ -383,7 +393,7 @@ async function partnerViewport(browser,width){
  await context.addInitScript(value=>localStorage.setItem('allegranza_public_session_v1',JSON.stringify(value)),session);
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
- await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+ await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
  await page.locator('#sociosView').waitFor({state:'visible'});
  assert.match(await page.locator('#rolePill').textContent(),/Socio/);
  await assertHidden(page.locator('#projectHome'),'Partner bypasses project brochure');
@@ -393,12 +403,11 @@ async function partnerViewport(browser,width){
  await assertHidden(page.locator('[data-view="reservas"]'),'Partner cannot manage reservations');
  await page.locator('#partnerFilter').click();
  await assertNoPageOverflow(page,width);
- const hiddenOnLogout=await page.evaluate(()=>{document.getElementById('headerLogoutButton').click();return document.getElementById('commercialSummary').hidden;});
- assert.equal(hiddenOnLogout,true,'Summary must disappear synchronously on logout');
- await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
- await assertHidden(page.locator('#commercialSummary'),'Public summary remains hidden after partner logout');
- assert.equal(await page.locator('#kpiTotal').textContent(),'—','Previous commercial total cleared after logout');
- assert.equal(await page.locator('#partnerContent').textContent(),'');
+ const cleanup=await page.evaluate(()=>{document.getElementById('headerLogoutButton').click();return{hidden:document.getElementById('commercialSummary').hidden,total:document.getElementById('kpiTotal').textContent,partner:document.getElementById('partnerContent').textContent};});
+ assert.deepEqual(cleanup,{hidden:true,total:'—',partner:''},'Commercial data clears synchronously on logout');
+ await page.waitForURL(ROOT+'/');
+ await assertVisible(page.locator('#projectHome'),'Logout returns to project');
+ assert.equal(await page.locator('#app,#commercialSummary').count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS partner '+width+'px: executive dashboard, permissions and logout');
  }finally{await context.close();}
@@ -409,7 +418,7 @@ async function registrationFields(browser){
  const page=await context.newPage();
  try{
  await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
- await page.locator('#headerAuthButton').click();
+ await page.locator('#projectAuth').click();
  await assertAccessPage(page,390);
  await assertHidden(page.locator('#authWhatsapp'),'WhatsApp hidden on login');
  await page.locator('#authSwitch').click();
@@ -440,9 +449,13 @@ async function projectLanding(browser,width){
  await mockApi(context);
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ const requests=[];page.on('request',r=>requests.push(r.url()));
  try{
   await page.goto(ROOT+'/',{waitUntil:'networkidle'});
   await assertVisible(page.locator('#projectAuth'),'Public sign-in visible in the first screen');
+  assert.equal(await page.locator('#app,#mapWrap,#commercialSummary,#sidebar').count(),0,'Project landing contains no inventory component');
+  assert.ok(!requests.some(url=>/supabase\.co|\/app\.js|\/assets\/lots\.json|plano-allegranza/.test(url)),'Project landing must not request inventory data or map assets');
+  await assertNoPageOverflow(page,width);
   await page.locator('#projectAuth').click();
   await assertAccessPage(page,width);
   await returnToProject(page);
@@ -458,10 +471,7 @@ async function projectLanding(browser,width){
   assert.equal(await page.locator('#galleryCount').textContent(),'27 / 27');
   await page.keyboard.press('Escape');
   await assertHidden(page.locator('#projectGallery'),'Gallery closes by keyboard');
-  await page.locator('.hero-actions a[href="#app"]').click();
-  await page.waitForFunction(()=>Math.abs(document.getElementById('app').getBoundingClientRect().top)<3);
   await assertNoPageOverflow(page,width);
-  assert.deepEqual(errors,[]);
   for(const image of await page.locator('.project-home img').all()){
    await image.scrollIntoViewIfNeeded();
    await image.evaluate(async el=>{await el.decode();});
@@ -469,7 +479,15 @@ async function projectLanding(browser,width){
   await page.evaluate(()=>window.scrollTo(0,0));
   fs.mkdirSync('artifacts/responsive',{recursive:true});
   await page.screenshot({path:'artifacts/responsive/project-landing-'+width+'.png',fullPage:true});
-  console.log('PASS editorial landing '+width+'px: hero, independent access, 27 renders, anchor and no overflow');
+  await openPublicInventory(page);
+  await assertHidden(page.locator('#commercialSummary'),'Public map has no commercial summary');
+  if(width<=1099){await page.locator('#menuToggle').click();await page.locator('#sidebar').waitFor({state:'visible'});}
+  await page.locator('.project-back-link').click();
+  await page.waitForURL(ROOT+'/');
+  await assertVisible(page.locator('#projectHome'),'Map back link restores brochure');
+  assert.equal(await page.locator('#app').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS editorial landing '+width+'px: no inventory data loaded, independent map and access, 27 renders');
  }finally{await context.close();}
 }
 async function accessRoleFlow(browser,role,expected){
@@ -483,7 +501,7 @@ async function accessRoleFlow(browser,role,expected){
   await page.locator('#authEmail').fill('prueba@example.invalid');
   await page.locator('#authPassword').fill('example-password');
   await page.locator('#authSubmit').click();
-  await page.waitForURL(ROOT+'/');
+  await page.waitForURL(INVENTORY);
   await page.waitForFunction(label=>document.getElementById('rolePill')?.textContent?.includes(label),expected);
   await assertHidden(page.locator('#projectHome'),'Authenticated users go straight to normal panel');
   await assertVisible(page.locator('#headerLogoutButton'),'Logout available after independent sign-in');
@@ -492,9 +510,12 @@ async function accessRoleFlow(browser,role,expected){
   if(role==='asesor')await assertHidden(page.locator('#commercialSummary'),'Seller summary hidden');
   else await assertVisible(page.locator('#commercialSummary'),'Authorized summary preserved');
   await page.locator('#headerLogoutButton').click();
-  await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+  await page.waitForURL(ROOT+'/');
   await assertVisible(page.locator('#projectHome'),'Logout restores public project');
-  await assertHidden(page.locator('#commercialSummary'),'Summary hidden after logout');
+  assert.equal(await page.locator('#app,#commercialSummary').count(),0,'No private panel on public project after logout');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('allegranza_public_session_v1')),null);
+  await openPublicInventory(page);
+  await assertHidden(page.locator('#commercialSummary'),'Summary hidden on public inventory after logout');
   assert.deepEqual(errors,[]);
   console.log('PASS independent sign-in for '+role+': role dashboard and logout');
  }finally{await context.close();}
@@ -516,11 +537,34 @@ async function accessInvalidCredentials(browser){
   console.log('PASS independent sign-in rejects bad credentials without opening inventory');
  }finally{await context.close();}
 }
+async function legacyCallbackRoutes(browser){
+ const context=await browser.newContext({viewport:{width:1280,height:800}});
+ await mockApi(context,'asesor');
+ const page=await context.newPage();
+ try{
+  await page.goto(ROOT+'/#access_token=test-access-token&refresh_token=test-refresh-token&expires_in=3600&type=invite');
+  await page.waitForURL(INVENTORY);
+  await page.locator('#passwordModal').waitFor({state:'visible'});
+  await assertHidden(page.locator('#commercialSummary'),'Invited advisor retains restricted view');
+  assert.equal(new URL(page.url()).hash,'','Sensitive callback fragment cleared by inventory');
+  await page.locator('#newPassword').fill('example-password');
+  await page.locator('#passwordSubmit').click();
+  await page.locator('#passwordModal').waitFor({state:'hidden'});
+  await page.locator('#headerLogoutButton').click();
+  await page.waitForURL(ROOT+'/');
+  await page.goto(ROOT+'/#app');
+  await page.waitForURL(INVENTORY);
+  await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'));
+  console.log('PASS legacy links: email invitation callback, password setup and old public map anchor');
+ }finally{await context.close();}
+}
 async function coldPublicSummary(browser){
  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:1280,height:800}});
  try{
   await context.route('**/*.css*',route=>route.abort());
   const page=await context.newPage();await page.goto(ROOT+'/',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('#app,#commercialSummary,#mapWrap').count(),0,'Even without CSS and JavaScript the landing contains no inventory');
+  await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
   await assertHidden(page.locator('#commercialSummary'),'Summary hidden even before JS or external CSS loads');
   assert.equal(await page.locator('#kpiTotal').textContent(),'—');
   console.log('PASS public summary fail-closed HTML');
@@ -533,6 +577,7 @@ async function main(){
   await waitServer();
   browser=await chromium.launch({headless:true});
   await coldPublicSummary(browser);
+  await legacyCallbackRoutes(browser);
   for(const width of [1920,1440,1200,1100,1099,1024,900,768,540,390,320]){
    await publicViewport(browser,width);
   }

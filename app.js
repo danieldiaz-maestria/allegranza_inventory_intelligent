@@ -863,7 +863,7 @@ function setSessionUI(){
  if(limitedInventory())hideCommercialSummary();
  if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
  if(limitedInventory()){ui('tableStatus').value='';if(state.view==='mis')setView('plano');}
- // Presentation only: signed-in users bypass the project brochure.
+ // The inventory route retains the existing role and session behavior.
  const wasSignedIn=document.body.classList.contains('session-active');
  document.body.classList.toggle('session-active',logged);
  if(logged&&(state.remote||state.publicLoaded))document.documentElement.classList.remove('session-opening');
@@ -893,7 +893,7 @@ function setSessionUI(){
  if(publicMode && state.view!=='plano')setView('plano');
  else if((state.view==='usuarios'||state.view==='actividad'||state.view==='listas'||state.view==='reservas')&&!admin())setView('plano');
 }
-function logout(){hideCommercialSummary();state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;ui('partnerFrom').value='';ui('partnerTo').value='';const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.mapGeometry=lots;state.lots=[];state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
+function logout(){hideCommercialSummary();state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;ui('partnerFrom').value='';ui('partnerTo').value='';const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;state.lots=[];state.selected=null;clearInterval(state.publicTimer);clearInterval(state.syncTimer);document.documentElement.classList.add('session-opening');location.replace('./');}
 function openAction(target,act){
  if(!editable())return notify('Necesitas permiso para esta operación',true);
  if(target.startsWith('segment:')&&!admin())return;
@@ -1089,6 +1089,13 @@ function initRealtime(){
  if(!state.syncTimer)state.syncTimer=setInterval(async()=>{if(state.remote&&state.session){try{await loadRemote()}catch(e){console.warn('Sincronización:',e.message)}}},30000);
 }
 window.addEventListener('online',()=>{if(state.session)loadRemote().catch(()=>{})});
+// A restored back/forward-cache page must not resurrect a signed-out dashboard.
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted||!state.session)return;
+ let current=null;try{current=JSON.parse(localStorage.getItem(keyName)||'null')}catch{}
+ if(!current?.access_token){hideCommercialSummary();document.documentElement.classList.add('session-opening');location.replace('./inventario.html');}
+});
+window.addEventListener('storage',event=>{if(event.key===keyName&&!event.newValue&&state.session)logout()});
 window.addEventListener('DOMContentLoaded',init);
 function askHoldComment(h){return new Promise(resolve=>{const dialog=ui('holdCommentModal'),form=ui('holdCommentForm'),input=ui('holdCommentInput'),cancel=ui('holdCommentCancel');ui('holdCommentTitle').textContent='Separar casa '+h.id;input.value='';input.required=advisor();dialog.classList.remove('hidden');input.focus();const finish=value=>{dialog.classList.add('hidden');form.onsubmit=null;cancel.onclick=null;dialog.onclick=null;document.removeEventListener('keydown',key);resolve(value);};const key=e=>{if(e.key==='Escape'){e.preventDefault();finish(null);}};document.addEventListener('keydown',key);cancel.onclick=()=>finish(null);dialog.onclick=e=>{if(e.target===dialog)finish(null);};form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();if(advisor()&&!v){input.setCustomValidity('Escribe un comentario');input.reportValidity();return;}finish(v);};input.oninput=()=>input.setCustomValidity('');input.setCustomValidity('');});}
 

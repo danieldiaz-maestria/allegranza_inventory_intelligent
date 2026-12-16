@@ -65,19 +65,12 @@
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1); }
   });
   gallery.addEventListener('close', () => returnFocus?.focus({preventScroll:true}));
-  document.querySelector('.project-back-link').addEventListener('click', event => {
-    event.preventDefault();
-    if (document.body.classList.contains('nav-open')) document.getElementById('menuClose').click();
-    home.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});
-    home.querySelector('.project-brand').focus({preventScroll:true});
-  });
   // Keep in-page navigation keyboard-friendly and avoid interfering with auth URL fragments.
   home.querySelectorAll('a[href^="#"]').forEach(anchor => anchor.addEventListener('click', event => {
     const target = document.querySelector(anchor.getAttribute('href'));
     if (!target) return;
     event.preventDefault();
     target.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});
-    if(target.id==='app') target.focus({preventScroll:true});
   }));
   if ('IntersectionObserver' in window && !reducedMotion.matches) {
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
