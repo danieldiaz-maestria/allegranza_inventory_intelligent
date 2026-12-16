@@ -144,8 +144,10 @@
    svg.append(g);
  }
  function render(svg,options){
-   if(!svg||!Array.isArray(options.lots)||!options.lots.length)return;
-   const scene=horizontalLayout(options.lots);
+   if(!svg||!Array.isArray(options.lots))return;
+   const geometry=options.geometry?.length?options.geometry:options.lots;if(!geometry.length)return;
+   const visible=new Map(options.lots.map(h=>[h.id,h]));
+   const scene=horizontalLayout(geometry);
    const bounds=scene.bounds;
    svg.setAttribute('viewBox',bounds.x+' '+bounds.y+' '+bounds.width+' '+bounds.height);
    if(svg.parentElement?.style){
@@ -155,7 +157,7 @@
    // Back-to-front order preserves correct roof overlap in horizontal layout.
    for(const h of [...scene.lots].sort((a,b)=>(a.y-b.y)||(a.x-b.x))){
      if(!Number.isFinite(h.x)||!Number.isFinite(h.y))continue;
-     building(svg,h,options);
+     const data=visible.get(h.id);if(data)building(svg,{...data,x:h.x,y:h.y},options);
    }
  }
  window.AllegranzaIsometric={render};
