@@ -580,8 +580,24 @@ function setMetricRing(id,count,total){
  if(unit)unit.textContent=n===1?' vivienda':' viviendas';
  card.setAttribute('aria-label',card.dataset.metricLabel+': '+n+' de '+base+' viviendas ('+pct.toFixed(1)+'%)');
 }
+function hideCommercialSummary(){
+ const summary=ui('commercialSummary');
+ if(!summary)return;
+ summary.hidden=true;
+ summary.classList.add('hidden');
+ ui('kpiTotal').textContent='—';
+ ui('kpiSoldFoot').textContent='';
+ for(const id of ['kpiAvailable','kpiSeparated','kpiReserved','kpiSold','kpiPending']){
+  const value=ui(id);if(!value)continue;
+  setMetricRing(id,0,0);
+  value.textContent='—';
+  const card=value.closest('.metric-ring');
+  card?.removeAttribute('aria-label');
+  const percent=card?.querySelector('.ring-percent');if(percent)percent.textContent='—';
+ }
+}
 function renderKPIs(){
- if(limitedInventory()){ui('dynamicHousingTotal').textContent='Proyecto residencial · 4 etapas';ui('dynamicMapCaption').textContent='Explora las viviendas disponibles.';ui('dynamicCatalogTitle').textContent='Viviendas disponibles';if(state.view==='plano')ui('viewSubtitle').textContent='Consulta las viviendas disponibles del proyecto.';return;}
+ if(limitedInventory()){hideCommercialSummary();ui('dynamicHousingTotal').textContent='Proyecto residencial · 4 etapas';ui('dynamicMapCaption').textContent='Explora las viviendas disponibles.';ui('dynamicCatalogTitle').textContent='Viviendas disponibles';if(state.view==='plano')ui('viewSubtitle').textContent='Consulta las viviendas disponibles del proyecto.';return;}
  const all=visibleInventory(),total=all.length,nums={disponible:0,separada:0,reservada:0,vendida:0,no_habilitada:0};
  for(const h of all){const status=derivedStatus(h);if(status in nums)nums[status]++;}
  const side=ui('dynamicHousingTotal');if(side)side.textContent=total+' viviendas · 4 etapas';
@@ -595,6 +611,9 @@ function renderKPIs(){
  setMetricRing('kpiSold',nums.vendida,total);
  setMetricRing('kpiPending',nums.no_habilitada,total);
  ui('kpiSoldFoot').textContent=all.filter(h=>h.delivered).length+' entregadas · '+all.filter(h=>!h.delivered&&h.status==='vendida').length+' ventas comerciales';
+ // Only a verified administrator or partner can reveal populated indicators.
+ const summary=ui('commercialSummary');
+ if(summary&&(admin()||partner())&&state.remote){summary.classList.remove('hidden');summary.hidden=false;}
 }
 function renderCohorts(){
  const grid=ui('cohortGrid');grid.replaceChildren();if(!admin())return;
@@ -850,6 +869,7 @@ function setSessionUI(){
  const logged=Boolean(state.session),publicMode=publicViewer();
  document.body.classList.toggle('public-mode',publicMode);
  document.body.classList.toggle('available-only',limitedInventory());
+ if(limitedInventory())hideCommercialSummary();
  if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
  if(limitedInventory()){ui('tableStatus').value='';if(state.view==='mis')setView('plano');}
  // Presentation only: signed-in users bypass the project brochure.
@@ -900,7 +920,7 @@ async function submitAuth(e){e.preventDefault();let email=ui('authEmail').value.
  if(mode==='signup'&&!data.access_token){notify('Cuenta creada. Confirma el enlace enviado por correo antes de iniciar sesión.');openAuth('signin');return;}
  storeSession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)});await loadRemote();ui('authModal').classList.add('hidden');notify(publicViewer()?'Correo confirmado. Tu cuenta puede ver el plano público hasta que administración la active.':'Sesión iniciada. Datos comerciales sincronizados.');
  }catch(err){storeSession(null);state.profile=null;state.inventoryPick=null;state.remote=false;state.real=false;setSessionUI();ui('authError').textContent=err.message;ui('authError').classList.remove('hidden')}finally{ui('authSubmit').disabled=false}}
-function logout(){state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;ui('partnerFrom').value='';ui('partnerTo').value='';const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.mapGeometry=lots;state.lots=[];state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
+function logout(){hideCommercialSummary();state.partnerData=null;state.partnerAdmin=null;state.partnerOpened=false;ui('partnerFrom').value='';ui('partnerTo').value='';const pr=ui('partnerContent');if(pr)pr.replaceChildren();state.mobileDetailsOpen=false;ui('planoView').classList.remove('details-expanded');state.quickDismissedId=null;ui('quickHouseCard').classList.add('hidden');ui('quickPrice').textContent='';if(state.socket){state.socket.close();state.socket=null}storeSession(null);state.profile=null;state.remote=false;state.real=false;state.publicLoaded=false;state.audit=[];state.users=[];state.reservations=[];state.prices=[];state.additionalPrice=null;fetch('./assets/lots.json').then(x=>x.json()).then(lots=>{state.mapGeometry=lots;state.lots=[];state.selected=null;setView('plano');loadPublic().catch(e=>notify(e.message,true))});notify('Sesión cerrada. Mostrando inventario base.');}
 function openAction(target,act){
  if(!editable())return notify('Necesitas permiso para esta operación',true);
  if(target.startsWith('segment:')&&!admin())return;

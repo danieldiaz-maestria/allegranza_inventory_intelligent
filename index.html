@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#222923" />
   <meta name="description" content="Descubre Allegranza, proyecto residencial en Popayán. Explora sus viviendas, zonas sociales y plano interactivo." />
   <title>Allegranza · Una nueva forma de vivir</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261216-summary-privacy" />
   <link rel="stylesheet" href="./assets/design.css" />
   <link rel="preload" href="./assets/project/fachadas-ocaso.webp" as="image" />
 </head>
@@ -134,7 +134,7 @@
       </div>
     </header>
 
-    <section class="commercial-summary" aria-labelledby="summaryHeading"><div class="summary-heading"><div><span class="eyebrow teal">INVENTARIO EN TIEMPO REAL</span><h2 id="summaryHeading">Resumen comercial</h2></div><div class="summary-total"><strong id="kpiTotal">124</strong><span>viviendas totales</span></div></div>
+    <section id="commercialSummary" class="commercial-summary hidden" hidden aria-labelledby="summaryHeading"><div class="summary-heading"><div><span class="eyebrow teal">INVENTARIO EN TIEMPO REAL</span><h2 id="summaryHeading">Resumen comercial</h2></div><div class="summary-total"><strong id="kpiTotal">—</strong><span>viviendas totales</span></div></div>
     <div id="kpis" class="kpi-grid ring-grid" aria-label="Indicadores del inventario">
       <div class="kpi metric-ring ring-available" data-metric-label="Disponibles"><div class="ring-visual"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="51"/><circle class="ring-arc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)" style="opacity:0"/></svg><div class="ring-center"><strong class="ring-percent">0,0%</strong><span class="ring-count"><span id="kpiAvailable">0</span><span class="ring-unit"> viviendas</span></span></div></div><div class="ring-label"><span class="ring-dot"></span>Disponibles</div></div>
       <div class="kpi metric-ring ring-separated" data-metric-label="Separadas"><div class="ring-visual"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="51"/><circle class="ring-arc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)" style="opacity:0"/></svg><div class="ring-center"><strong class="ring-percent">0,0%</strong><span class="ring-count"><span id="kpiSeparated">0</span><span class="ring-unit"> viviendas</span></span></div></div><div class="ring-label"><span class="ring-dot"></span>Separadas</div></div>
@@ -289,7 +289,7 @@
 <script src="./assets/isometric.js" defer></script>
   <script src="./assets/commercial.js" defer></script>
   <script src="./assets/partners.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=20261216-summary-privacy" defer></script>
   <script src="./assets/project.js" defer></script>
 </body>
 </html>

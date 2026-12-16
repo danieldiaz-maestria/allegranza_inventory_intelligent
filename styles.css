@@ -499,3 +499,6 @@ html{min-width:320px}
 .hold-comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;color:#18263a}.hold-comment-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px}#authModal .modal,#holdCommentModal .modal{max-height:calc(100dvh - 28px);overflow-y:auto}#holdCommentInput{width:100%;resize:vertical;min-height:90px}
 
 .available-only .commercial-summary,.available-only .legend span:has(.status-key.separated),.available-only .legend span:has(.status-key.reserved),.available-only .legend span:has(.status-key.sold),.available-only .legend span:has(.status-key.locked),.available-only #tableStatus{display:none!important}
+
+/* Fail closed: the public and seller views never render the commercial summary. */
+#commercialSummary[hidden],#commercialSummary.hidden,body.public-mode #commercialSummary,body.available-only #commercialSummary{display:none!important}
