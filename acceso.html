@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#222923">
+  <meta name="robots" content="noindex">
+  <title>Iniciar sesión · Allegranza</title>
+  <link rel="stylesheet" href="./styles.css?v=20261216-access">
+  <link rel="stylesheet" href="./assets/design.css?v=20261216-access">
+  <link rel="stylesheet" href="./assets/access.css?v=20261216-access">
+  <script src="./assets/auth-client.js?v=20261216-access" defer></script>
+  <script src="./assets/access.js?v=20261216-access" defer></script>
+</head>
+<body class="access-page">
+  <main class="access-layout">
+    <aside class="access-visual" aria-label="Allegranza, proyecto residencial">
+      <img class="access-photo" src="./assets/project/fachadas-ocaso.webp" alt="Perspectiva arquitectónica de Allegranza" width="1365" height="768" fetchpriority="high">
+      <a href="./" class="project-brand access-brand" aria-label="Allegranza, volver al proyecto">
+        <span class="brand-mark">A<span>✧</span></span>
+        <span class="project-wordmark">ALLEGRANZA<small>PROYECTO RESIDENCIAL</small></span>
+      </a>
+      <div class="access-image-caption"><p class="project-kicker"><span></span>POPAYÁN, COLOMBIA</p><p>Una nueva forma de <em>vivir.</em></p></div>
+    </aside>
+    <section class="access-content" aria-labelledby="authTitle">
+      <a href="./" class="access-back"><span aria-hidden="true">←</span> Volver al proyecto</a>
+      <div class="access-card">
+        <p class="access-eyebrow">ACCESO A INVENTARIO</p>
+        <h1 id="authTitle">Iniciar sesión</h1>
+        <p id="authIntro">Accede con tu cuenta para continuar al sistema de Allegranza.</p>
+        <div id="authNotice" class="access-notice hidden" role="status"></div>
+        <form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label id="authNameLabel" class="hidden">Nombre completo<input id="authName" type="text" maxlength="100" placeholder="Tu nombre"/></label><label id="authWhatsappLabel" class="hidden">WhatsApp<input id="authWhatsapp" type="tel" autocomplete="tel" maxlength="30" placeholder="+57 300 000 0000" disabled/></label><label id="authReferralLabel" class="hidden">Referido (nombre)<input id="authReferral" type="text" maxlength="100" placeholder="Nombre o Ninguno" disabled/></label><label for="authPassword">Contraseña</label><div class="password-field"><input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /><button type="button" class="password-toggle" data-target="authPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg class="eye-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12a10.8 10.8 0 0 1 19.8 0 10.8 10.8 0 0 1-19.8 0Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-closed hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 21.9 12a11.2 11.2 0 0 1-4.4 5.2M6.5 6.4A11.1 11.1 0 0 0 2.1 12a11 11 0 0 0 14.7 5.3"/><path d="M10.1 10.1a3 3 0 0 0 3.8 3.8"/></svg></button></div><div id="authError" class="form-error hidden" role="alert"></div><button class="access-submit" type="submit" id="authSubmit">Iniciar sesión</button></form>
+        <div class="access-register"><span id="authQuestion">¿No tienes cuenta?</span> <button type="button" class="access-switch" id="authSwitch">Crear cuenta</button></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

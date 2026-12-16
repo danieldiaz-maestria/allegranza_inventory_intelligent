@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#222923" />
   <meta name="description" content="Descubre Allegranza, proyecto residencial en Popayán. Explora sus viviendas, zonas sociales y plano interactivo." />
   <title>Allegranza · Una nueva forma de vivir</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216-summary-privacy" />
-  <link rel="stylesheet" href="./assets/design.css" />
+  <script src="./assets/auth-client.js?v=20261216-access"></script>
+  <script>try{const session=JSON.parse(localStorage.getItem(AllegranzaAuth.keyName)||"null");if(session?.access_token||new URLSearchParams(location.hash.slice(1)).has("access_token"))document.documentElement.classList.add("session-opening")}catch{}</script>
+  <link rel="stylesheet" href="./styles.css?v=20261216-access" />
+  <link rel="stylesheet" href="./assets/design.css?v=20261216-access" />
   <link rel="preload" href="./assets/project/fachadas-ocaso.webp" as="image" />
 </head>
 <body class="public-mode available-only">
@@ -23,7 +25,7 @@
       <nav class="project-nav" aria-label="Navegación del proyecto">
         <a href="#proyecto">El proyecto</a><a href="#viviendas">Viviendas</a><a href="#zonas-sociales">Zonas sociales</a>
       </nav>
-      <button type="button" class="project-access" id="projectAuth">Iniciar sesión <span aria-hidden="true">↗</span></button>
+      <a href="./acceso.html" class="project-access" id="projectAuth">Iniciar sesión <span aria-hidden="true">↗</span></a>
     </header>
     <div class="hero-content">
       <p class="project-kicker"><span></span> POPAYÁN, COLOMBIA</p>
@@ -106,7 +108,7 @@
     <div class="side-bottom">
       <div class="secure-tag"><span class="secure-dot"></span><span id="connectionLabel">Vista de demostración</span></div>
       <div class="side-info">Proyecto residencial<br><strong id="dynamicHousingTotal">Proyecto residencial · 4 etapas</strong><br>Popayán, Cauca</div>
-      <button id="authButton" class="btn btn-light btn-full">Iniciar sesión</button>
+      <a id="authButton" href="./acceso.html" class="btn btn-light btn-full access-link">Iniciar sesión</a>
       <button id="logoutButton" class="btn btn-ghost btn-full hidden">Cerrar sesión</button>
       <p class="side-note">Las X del plano original son referencias gráficas, no ventas confirmadas.</p>
     </div>
@@ -123,10 +125,10 @@
       <div class="top-actions">
         <div class="live-pill" id="livePill"><span class="live-dot"></span><span>Modo demostración</span></div>
         <span id="rolePill" class="role-pill">Vista previa</span>
-        <button id="headerAuthButton" type="button" class="header-session-button header-signin">
+        <a id="headerAuthButton" href="./acceso.html" class="header-session-button header-signin access-link">
           <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg>
           <span>Iniciar sesión</span>
-        </button>
+        </a>
         <button id="headerLogoutButton" type="button" class="header-session-button header-signout hidden">
           <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M14 17l5-5-5-5M19 12H8M11 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h5"/></svg>
           <span>Cerrar sesión</span>
@@ -273,7 +275,6 @@
   </main>
 </div>
 
-<div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="modal"><button class="modal-close" id="authClose" aria-label="Cerrar">×</button><div class="brand modal-brand"><div class="brand-mark">A<span>✧</span></div><div><strong>ALLEGRANZA</strong><small>ACCESO A INVENTARIO</small></div></div><h2 id="authTitle">Accede a tu inventario</h2><p>Puedes explorar públicamente el plano. Al registrarte y verificar tu correo continuarás como usuario público hasta que el administrador te apruebe como vendedor.</p><form id="authForm"><label>Correo electrónico<input id="authEmail" type="email" required autocomplete="email" placeholder="tu@empresa.com" /></label><label id="authNameLabel" class="hidden">Nombre completo<input id="authName" type="text" maxlength="100" placeholder="Tu nombre"/></label><label id="authWhatsappLabel" class="hidden">WhatsApp<input id="authWhatsapp" type="tel" autocomplete="tel" maxlength="30" placeholder="+57 300 000 0000" disabled/></label><label id="authReferralLabel" class="hidden">Referido (nombre)<input id="authReferral" type="text" maxlength="100" placeholder="Nombre o Ninguno" disabled/></label><label for="authPassword">Contraseña</label><div class="password-field"><input id="authPassword" type="password" required minlength="6" autocomplete="current-password" /><button type="button" class="password-toggle" data-target="authPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg class="eye-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12a10.8 10.8 0 0 1 19.8 0 10.8 10.8 0 0 1-19.8 0Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-closed hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 21.9 12a11.2 11.2 0 0 1-4.4 5.2M6.5 6.4A11.1 11.1 0 0 0 2.1 12a11 11 0 0 0 14.7 5.3"/><path d="M10.1 10.1a3 3 0 0 0 3.8 3.8"/></svg></button></div><div id="authError" class="form-error hidden"></div><button class="btn btn-primary btn-full" type="submit" id="authSubmit">Iniciar sesión</button></form><button class="text-button" id="authSwitch">Crear cuenta pública</button></div></div>
 <div class="modal-backdrop hidden" id="actionModal" role="dialog" aria-modal="true" aria-labelledby="actionTitle"><div class="modal"><button class="modal-close" id="actionClose" aria-label="Cerrar">×</button><span class="eyebrow teal">OPERACIÓN COMERCIAL</span><h2 id="actionTitle">Confirmar acción</h2><p id="actionDescription"></p><label id="reservationAdvisorLabel" class="hidden">Vendedor responsable
   <select id="reservationAdvisorSelect"><option value="">Seleccionar vendedor...</option></select>
 </label>
@@ -289,7 +290,7 @@
 <script src="./assets/isometric.js" defer></script>
   <script src="./assets/commercial.js" defer></script>
   <script src="./assets/partners.js" defer></script>
-  <script src="./app.js?v=20261216-summary-privacy" defer></script>
-  <script src="./assets/project.js" defer></script>
+  <script src="./app.js?v=20261216-access" defer></script>
+  <script src="./assets/project.js?v=20261216-access" defer></script>
 </body>
 </html>

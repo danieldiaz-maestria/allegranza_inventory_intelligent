@@ -2,7 +2,9 @@ const fs = require('node:fs');
 const cp = require('node:child_process');
 cp.execFileSync(process.execPath, ['--check', 'app.js'], {stdio:'inherit'});
 const html=fs.readFileSync('index.html','utf8');
-const ids=['myStatus','myHousesBody','myReserved','mySold','usersList','inviteForm','inviteName','inviteEmail','inviteSubmit','inviteMessage','reloadUsers','passwordModal','passwordForm','newPassword','passwordSubmit','passwordError','authName','authNameLabel','agentColumnHead'];
+const access=fs.readFileSync('acceso.html','utf8');
+for(const file of ['assets/auth-client.js','assets/access.js'])cp.execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
+const ids=['myStatus','myHousesBody','myReserved','mySold','usersList','inviteForm','inviteName','inviteEmail','inviteSubmit','inviteMessage','reloadUsers','passwordModal','passwordForm','newPassword','passwordSubmit','passwordError','agentColumnHead'];
 for(const id of ids)if(!html.includes('id="'+id+'"'))throw new Error('Falta elemento '+id);
 const houses=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
 if(houses.length!==124||new Set(houses.map(x=>x.id)).size!==124)throw new Error('Inventario inválido');
@@ -27,5 +29,7 @@ cp.execFileSync(process.execPath,['--check','assets/partners.js'],{stdio:'inheri
 for(const id of ['sociosView','partnerContent','partnerFilter','partnerAdminPanel','partnerCSV','partnerPrint'])if(!html.includes('id="'+id+'"'))throw Error('Missing partner element '+id);
 console.log('Portal de socios: sintaxis y controles verificados');
 
-for(const id of ['authWhatsapp','authReferral','holdCommentModal','holdCommentForm','holdCommentInput','holdCommentCancel'])if(!html.includes('id="'+id+'"'))throw Error('Missing control '+id);
+for(const id of ['authName','authNameLabel','authEmail','authPassword','authWhatsapp','authReferral','authForm','authSubmit','authSwitch'])if(!access.includes('id="'+id+'"')||html.includes('id="'+id+'"'))throw Error('Access page control misplaced: '+id);
+for(const id of ['holdCommentModal','holdCommentForm','holdCommentInput','holdCommentCancel'])if(!html.includes('id="'+id+'"'))throw Error('Missing control '+id);
+if((html.match(/href="\.\/acceso\.html"/g)||[]).length!==3||html.includes('id="authModal"')||access.includes('id="app"'))throw Error('Access route must be separate from project and inventory');
 console.log('Registration and separation comment controls present');
