@@ -242,7 +242,18 @@ async function adminViewport(browser){
   await page.click('#menuToggle');
   await page.locator('[data-view="reservas"]').waitFor({state:'visible',timeout:4000});
   await assertVisible(page.locator('[data-view="reservas"]'),'Admin reservations in drawer');
-  await assertVisible(page.locator('#logoutButton'),'Admin sign-out in drawer');
+  const logout=page.locator('#logoutButton');
+  try{await logout.waitFor({state:'visible',timeout:4000});}
+  catch(error){
+   console.log('ADMIN DRAWER DIAGNOSTIC',JSON.stringify(await logout.evaluate(e=>{
+    const p=e.closest('.sidebar'),b=e.closest('.side-bottom'),st=getComputedStyle(e);
+    return {body:document.body.className,button:e.className,display:st.display,visibility:st.visibility,
+      rect:e.getBoundingClientRect().toJSON(),sideRect:b.getBoundingClientRect().toJSON(),
+      sidebarRect:p.getBoundingClientRect().toJSON(),sideScroll:p.scrollHeight,sidebarHeight:p.clientHeight};
+   })));
+   throw error;
+  }
+  await assertVisible(logout,'Admin sign-out in drawer');
   await page.click('[data-view="reservas"]');
   await assertVisible(page.locator('#reservasView'),'Admin navigation must open reservations');
   await page.locator('#sidebar').waitFor({state:'hidden',timeout:4000});
@@ -412,6 +423,10 @@ async function projectLanding(browser,width){
   await page.waitForFunction(()=>Math.abs(document.getElementById('app').getBoundingClientRect().top)<3);
   await assertNoPageOverflow(page,width);
   assert.deepEqual(errors,[]);
+  for(const image of await page.locator('.project-home img').all()){
+   await image.scrollIntoViewIfNeeded();
+   await image.evaluate(async el=>{await el.decode();});
+  }
   await page.evaluate(()=>window.scrollTo(0,0));
   fs.mkdirSync('artifacts/responsive',{recursive:true});
   await page.screenshot({path:'artifacts/responsive/project-landing-'+width+'.png',fullPage:true});

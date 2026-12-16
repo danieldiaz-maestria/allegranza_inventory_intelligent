@@ -165,7 +165,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .nav-icon{font-size:18px;color:#d1b68c;flex:none}
 .nav-item:hover,.project-back-link:hover{color:white;background:#3b4b3f}
 .nav-item.active{background:#3e5142;color:#fff3dd;border:1px solid #778066;border-left:3px solid #d0b284;padding-left:10px}
-.sidebar .side-bottom{border-color:#62705c80;padding-top:22px}
+.sidebar .side-bottom{border-color:#62705c80;padding-top:22px;flex:0 0 auto}
 .secure-tag{color:#dddcc9}.secure-dot{background:#abc8a2;box-shadow:0 0 0 3px #adc6a529}
 .side-info{color:#c1c5b6}.side-info strong{color:#f2e4cb}.side-note{color:#adbaaa}
 .sidebar .btn-light{background:#ddc69e;color:#263329}.sidebar .btn-light:hover{background:#f1dcb9}
@@ -247,7 +247,18 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 .toast{background:var(--olive-deep);border-radius:4px}
 @media(max-width:1099px){
  .sidebar{background:linear-gradient(165deg,#27362d,#212b24 70%)}
- .topbar{margin-bottom:17px}.topbar h1{font-size:36px}
+ .topbar{margin-bottom:17px;background:rgba(245,242,235,.97)}.topbar h1{font-size:36px}
+ /* Keep session actions inside the visible portion of the drawer, even for
+    administration with every module enabled. The information can scroll. */
+ .sidebar .side-bottom{display:flex;flex-direction:column;flex:0 0 auto;padding-top:13px;gap:8px;margin-top:auto}
+ .sidebar .side-bottom .btn{order:-1;flex:0 0 auto;margin:0}
+ .sidebar .side-info{margin:3px 0}
+ .sidebar .side-note{margin:2px 0 0}
+ .sidebar .side-label{margin-top:18px}
+ .sidebar .nav-item{min-height:40px}
+ .session-active .sidebar .nav{gap:3px}
+ .session-active .sidebar .side-note{font-size:9px}
+
  .menu-close{color:#e9e4d8;background:#425344;border-color:#6f7a66}
 }
 @media(max-width:700px){
