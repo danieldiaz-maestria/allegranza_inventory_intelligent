@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const cp = require('node:child_process');
 cp.execFileSync(process.execPath, ['--check', 'app.js'], {stdio:'inherit'});
-const html=fs.readFileSync('index.html','utf8');
+const landing=fs.readFileSync('index.html','utf8');
+const html=fs.readFileSync('inventario.html','utf8');
 const access=fs.readFileSync('acceso.html','utf8');
 for(const file of ['assets/auth-client.js','assets/access.js'])cp.execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 const ids=['myStatus','myHousesBody','myReserved','mySold','usersList','inviteForm','inviteName','inviteEmail','inviteSubmit','inviteMessage','reloadUsers','passwordModal','passwordForm','newPassword','passwordSubmit','passwordError','agentColumnHead'];
@@ -31,5 +32,6 @@ console.log('Portal de socios: sintaxis y controles verificados');
 
 for(const id of ['authName','authNameLabel','authEmail','authPassword','authWhatsapp','authReferral','authForm','authSubmit','authSwitch'])if(!access.includes('id="'+id+'"')||html.includes('id="'+id+'"'))throw Error('Access page control misplaced: '+id);
 for(const id of ['holdCommentModal','holdCommentForm','holdCommentInput','holdCommentCancel'])if(!html.includes('id="'+id+'"'))throw Error('Missing control '+id);
-if((html.match(/href="\.\/acceso\.html"/g)||[]).length!==3||html.includes('id="authModal"')||access.includes('id="app"'))throw Error('Access route must be separate from project and inventory');
+if((html.match(/href="\.\/acceso\.html"/g)||[]).length!==2||!landing.includes('href="./acceso.html"')||html.includes('id="authModal"')||access.includes('id="app"'))throw Error('Access route must be separate from project and inventory');
+if(landing.includes('id="app"')||landing.includes('id="mapWrap"')||landing.includes('./app.js')||landing.includes('./assets/lots.json')||html.includes('id="projectHome"')||html.includes('assets/project.js')||!landing.includes('href="./inventario.html"')||!html.includes('class="project-back-link" href="./"'))throw Error('The commercial project and interactive inventory must be separate documents');
 console.log('Registration and separation comment controls present');

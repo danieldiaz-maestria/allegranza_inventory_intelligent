@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - inventario.html
       - acceso.html
       - styles.css
       - app.js
@@ -33,7 +34,7 @@ jobs:
       - name: Preparar sitio estático
         run: |
           mkdir -p _site/assets
-          cp index.html acceso.html app.js styles.css _site/
+          cp index.html inventario.html acceso.html app.js styles.css _site/
           cp -R assets/. _site/assets/
           touch _site/.nojekyll
       - name: Subir archivos para GitHub Pages

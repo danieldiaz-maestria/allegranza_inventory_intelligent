@@ -54,7 +54,7 @@ assert.equal(houses.filter(h=>h.block==='G').length,10,'Block G must have ten ho
 assert.ok(houses.every(h=>Number.isFinite(h.x)&&Number.isFinite(h.y)),'Invalid coordinates');
 assert.equal(markers.filter(el=>/^J\d\d$/.test(el.attributes['data-house'])).length,4,'J must have four clickable markers');
 
-const html=fs.readFileSync('index.html','utf8');
+const html=fs.readFileSync('inventario.html','utf8');
 for(const id of ['modeIso','modePlan','mapInner','planOverlay','mapTooltip','mapModeLabel']){
  assert.ok(html.includes('id="'+id+'"'),'Missing isometric control: '+id);
 }

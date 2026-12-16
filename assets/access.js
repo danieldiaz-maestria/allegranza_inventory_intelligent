@@ -49,7 +49,7 @@
    if(!data?.access_token||!data?.refresh_token)throw Error('No se pudo iniciar sesión. Inténtalo de nuevo.');
    localStorage.setItem(keyName,JSON.stringify({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in??3600)}));
    // The inventory continues to verify the session and restore its existing role dashboard.
-   location.replace('./');
+   location.replace('./inventario.html');
   }catch(error){
    ui('authError').textContent=error.message;ui('authError').classList.remove('hidden');
   }finally{submit.disabled=false;switcher.disabled=false;submit.textContent=mode==='signup'?'Crear cuenta':'Iniciar sesión';}

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - inventario.html
       - acceso.html
       - assets/access.js
       - assets/access.css
@@ -20,6 +21,7 @@ on:
   pull_request:
     paths:
       - index.html
+      - inventario.html
       - acceso.html
       - assets/access.js
       - assets/access.css
