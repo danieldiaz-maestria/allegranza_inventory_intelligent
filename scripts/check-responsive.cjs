@@ -44,7 +44,7 @@ function mockApi(context,role='consulta'){
       price_cop:i<15?435000000:null}));
   }else if(u.pathname.endsWith('/allegranza_houses')){
    payload=houses.map((h,i)=>({...h,block:h.id[0],unit_no:i+1,stage:1,
-      area_m2:104.5,list_no:i<15?0:1,additional:false,plan_marked:false,
+      area_m2:h.id==='J05'?108:104.5,list_no:i<15?0:1,additional:false,plan_marked:false,
       enabled:i<15,status:i<15?'disponible':'pendiente'}));
   }else if(u.pathname.endsWith('/allegranza_profiles')){
    payload=[profile];
@@ -122,7 +122,7 @@ async function publicViewport(browser,width){
    await page.locator('#modeIso').click();
    await page.waitForFunction(()=>document.querySelectorAll('#planOverlay .iso-house').length===125);
    assert.equal(await page.locator('#planOverlay .iso-block-label').count(),10,'All ten blocks labeled');
-   assert.equal(await page.locator('#planOverlay [data-house="J05"]').getAttribute('aria-label'),'Casa J05','Visual-only J05 has no commercial status');
+   assert.equal(await page.locator('#planOverlay [data-house="J05"]').getAttribute('aria-label'),'Casa J05','J05 has no public commercial status');
    assert.equal(await page.locator('#planOverlay .iso-house').evaluateAll(els=>new Set(els.map(e=>e.querySelector('polygon').getAttribute('fill'))).size),1,'All public volumes use one neutral color');
    await assertHidden(page.locator('.map-footer .legend'),'Public isometric view hides commercial legend');
    await page.locator('#planOverlay [data-house="J05"]').click();
@@ -282,7 +282,12 @@ async function adminViewport(browser){
   await page.waitForFunction(()=>document.getElementById('rolePill')?.textContent?.includes('Administrador'),{timeout:12000});
   await assertHidden(page.locator('#projectHome'),'Admin bypasses project brochure');
   await assertVisible(page.locator('#commercialSummary'),'Admin retains commercial summary');
-  assert.equal(await page.locator('#kpiTotal').textContent(),'124');
+  assert.equal(await page.locator('#kpiTotal').textContent(),'125');
+  assert.equal(await page.locator('#planOverlay .house-pin[data-house="J05"]').count(),1,'J05 is a real admin inventory marker');
+  await page.locator('#planOverlay .house-pin[data-house="J05"]').click();
+  assert.match(await page.locator('#detailContent').textContent(),/108 m²/,'J05 corner typology');
+  assert.match(await page.locator('#detailContent').textContent(),/No habilitada/,'J05 initially disabled');
+
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
   await assertHidden(page.locator('#listFilterField'),'Global pricing no longer filters by assigned list');
   assert.ok(await page.locator('#filterList option').count()>0,'Filter remains structurally available');

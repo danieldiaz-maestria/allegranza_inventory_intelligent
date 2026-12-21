@@ -1,11 +1,11 @@
 // Motor comercial puro: no sustituye las comprobaciones transaccionales de Supabase.
 (function(root){
 "use strict";
-const quotas=Object.freeze([17,16,15,15,15,16,17]);
+const quotas=Object.freeze([17,16,15,15,15,16,18]);
 const limits=Object.freeze(quotas.map((_,i)=>quotas.slice(0,i+1).reduce((a,b)=>a+b,0)));
 const excluded=new Set(["I07","I08","I09","I10","F01","F02","F03","F04","D02","D03","D04","D08","D09"]);
 function commercialState(sold,reserved=0){
- if(!Number.isInteger(sold)||!Number.isInteger(reserved)||sold<0||sold>111||reserved<0)throw new RangeError("Contadores inválidos");
+ if(!Number.isInteger(sold)||!Number.isInteger(reserved)||sold<0||sold>limits[limits.length-1]||reserved<0)throw new RangeError("Contadores inválidos");
  const tier=limits.findIndex(n=>sold<n);
  const remaining=tier<0?0:limits[tier]-sold;
  if(reserved>remaining)throw new RangeError("Reservas exceden cupo vigente");
