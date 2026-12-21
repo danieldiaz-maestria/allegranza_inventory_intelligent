@@ -8,8 +8,8 @@ for(const file of ['assets/auth-client.js','assets/access.js'])cp.execFileSync(p
 const ids=['myStatus','myHousesBody','myReserved','mySold','usersList','inviteForm','inviteName','inviteEmail','inviteSubmit','inviteMessage','reloadUsers','passwordModal','passwordForm','newPassword','passwordSubmit','passwordError','agentColumnHead'];
 for(const id of ids)if(!html.includes('id="'+id+'"'))throw new Error('Falta elemento '+id);
 const houses=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
-if(houses.length!==124||new Set(houses.map(x=>x.id)).size!==124)throw new Error('Inventario inválido');
-console.log('Validación correcta: JavaScript y 124 viviendas');
+if(houses.length!==125||new Set(houses.map(x=>x.id)).size!==125)throw new Error('Inventario inválido');
+console.log('Validación correcta: JavaScript y 125 viviendas');
 
 const js=fs.readFileSync('app.js','utf8');
 const reservationFields=['reservasView','reserveFilterHouse','reserveFilterSeller','reserveFilterStatus','reserveActive','reserveHouses','reserveFull','reservationsBody','reservationAdvisorSelect'];
@@ -23,10 +23,14 @@ console.log('Módulo de reservas: controles y operaciones presentes');
 const geometry=JSON.parse(fs.readFileSync('assets/implantacion-lots.json','utf8'));
 const idsMapped=new Set(geometry.map(h=>h.id));
 if(geometry.length!==125||idsMapped.size!==125||!houses.every(h=>idsMapped.has(h.id)))throw Error('La implantación visual no coincide con el inventario');
-if(!geometry.find(h=>h.id==='J05'&&h.visual_only===true)||houses.some(h=>h.id==='J05'))throw Error('J05 debe ser exclusivamente visual');
+const j=houses.filter(h=>h.block==='J');
+if(j.length!==5||j.filter(h=>h.area_m2===104.5).length!==3||j.filter(h=>h.area_m2===108).length!==2||
+ !j.every(h=>h.area_m2===geometry.find(g=>g.id===h.id)?.area_m2)||
+ j.find(h=>h.id==='J04')?.area_m2!==104.5||j.find(h=>h.id==='J05')?.area_m2!==108||j.find(h=>h.id==='J05')?.enabled!==false||
+ geometry.find(h=>h.id==='J05')?.visual_only)throw Error('Distribución comercial J inválida');
 if(geometry.some(h=>!Number.isFinite(h.x)||!Number.isFinite(h.y)||h.x<0||h.x>2048||h.y<0||h.y>875))throw Error('Coordenadas fuera de la nueva implantación');
 if(!html.includes('./assets/allegranza-implantacion.webp')||!fs.existsSync('assets/allegranza-implantacion.webp'))throw Error('La imagen nueva no está activa');
-console.log('Implantación: 125 posiciones visuales y 124 registros comerciales');
+console.log('Implantación: 125 posiciones visuales y 125 registros comerciales');
 
 cp.execFileSync(process.execPath,['--check','assets/partners.js'],{stdio:'inherit'});
 for(const id of ['sociosView','partnerContent','partnerFilter','partnerAdminPanel','partnerCSV','partnerPrint'])if(!html.includes('id="'+id+'"'))throw Error('Missing partner element '+id);

@@ -1,5 +1,5 @@
 /* Allegranza · vista isométrica conceptual.
-   Ubicaciones basadas en la implantación actualizada de 125 viviendas físicas. J05 es exclusivamente visual.
+   Ubicaciones basadas en la implantación actualizada de 125 viviendas físicas y comerciales.
    Los volúmenes son esquemáticos; no representan fachadas, alturas ni calles construidas. */
 (function(){
  'use strict';
