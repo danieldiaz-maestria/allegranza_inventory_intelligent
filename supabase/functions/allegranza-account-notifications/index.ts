@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const site = "https://danieldiaz-maestria.github.io/allegranza_inventory_intelligent/";
-const testRecipient = "danieldiaz@unicauca.edu.co";
+const notificationRecipient = "danieldiaz@unicauca.edu.co";
 type Job = {id:string; kind:"seller_pending"|"seller_approved"; recipient_email:string; claim_token:string; payload:{name?:string;email?:string;whatsapp?:string;referral?:string;registered_at?:string}};
 const val = (value?:string) => value?.trim() || "Sin registrar";
 function message(job: Job) {
@@ -15,11 +15,11 @@ function message(job: Job) {
    "Ingresa como administrador y abre Usuarios > Cuentas registradas para activarlo: "+site+"inventario.html"
   ].join("\n")};
  }
- return {subject:"Allegranza | Tu cuenta de vendedor está activa",text:[
-  "Hola "+val(p.name)+",","Tu cuenta ha sido aprobada por administración.",
-  "Ya puedes ingresar como vendedor y gestionar las viviendas disponibles.",
-  "Inicia sesión: "+site+"acceso.html"
- ].join("\n\n")};
+ return {subject:"Allegranza | Vendedor activado",text:[
+  "La cuenta del vendedor ha sido activada por administración.",
+  "Nombre: "+val(p.name),"Correo: "+val(p.email),"WhatsApp: "+val(p.whatsapp),
+  "Referido: "+val(p.referral),"Revisar usuarios: "+site+"inventario.html"
+ ].join("\n")};
 }
 Deno.serve(async(req:Request)=>{
  const respond=(data:unknown,status=200)=>Response.json(data,{status});
@@ -39,8 +39,8 @@ Deno.serve(async(req:Request)=>{
   const configured=Deno.env.get("RESEND_FROM_EMAIL")?.trim();
   const sandbox=!configured||configured.toLowerCase().includes("@resend.dev");
   const from=configured||"Allegranza <onboarding@resend.dev>";
-  // Resend's default test sender cannot email arbitrary recipients. Keep those jobs intact.
-  const jobs:Job[]=await rpc("allegranza_claim_account_mail",{p_test_recipient:sandbox?testRecipient:null});
+  // Restrict delivery even if a verified domain is configured later.
+  const jobs:Job[]=await rpc("allegranza_claim_account_mail",{p_test_recipient:notificationRecipient});
   let sent=0,failed=0;
   for(const job of jobs){
    let ok=false,error:string|null=null;
@@ -48,7 +48,7 @@ Deno.serve(async(req:Request)=>{
     const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{
      Authorization:"Bearer "+key,"Content-Type":"application/json",
      "Idempotency-Key":"allegranza-account-"+job.id
-    },body:JSON.stringify({from,to:[job.recipient_email],...message(job)}),signal:AbortSignal.timeout(10000)});
+    },body:JSON.stringify({from,to:[notificationRecipient],...message(job)}),signal:AbortSignal.timeout(10000)});
     ok=r.ok;if(!ok)error="Resend HTTP "+r.status;
    }catch{error="Resend connection or timeout";}
    await rpc("allegranza_finish_account_mail",{p_id:job.id,p_claim_token:job.claim_token,p_sent:ok,p_error:error});
