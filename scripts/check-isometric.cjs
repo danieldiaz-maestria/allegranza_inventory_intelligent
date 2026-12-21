@@ -1,7 +1,10 @@
 const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
-const houses=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
+const commercial=JSON.parse(fs.readFileSync('assets/lots.json','utf8'));
+const geometry=JSON.parse(fs.readFileSync('assets/implantacion-lots.json','utf8'));
+const houses=geometry.filter(h=>!h.visual_only);
+assert.equal(commercial.length,124);assert.equal(geometry.length,125);
 class SVGNode{
  constructor(tag){this.tag=tag;this.attributes={};this.children=[];this.listeners={};this.textContent='';}
  setAttribute(key,value){this.attributes[key]=String(value)}
@@ -54,6 +57,16 @@ assert.equal(houses.filter(h=>h.block==='G').length,10,'Block G must have ten ho
 assert.ok(houses.every(h=>Number.isFinite(h.x)&&Number.isFinite(h.y)),'Invalid coordinates');
 assert.equal(markers.filter(el=>/^J\d\d$/.test(el.attributes['data-house'])).length,4,'J must have four clickable markers');
 
+const publicRoot=new SVGNode('svg');
+renderer.render(publicRoot,{lots:geometry,geometry,neutral:true,matches:()=>true,status:()=>{throw Error('Public status read');},statusText:()=>{throw Error('Public status text read');},onSelect:id=>selected=id,onHover:()=>{},onLeave:()=>{}});
+const publicElements=visit(publicRoot);
+const publicHouses=publicElements.filter(el=>el.tag==='g'&&el.attributes['data-house']);
+assert.equal(publicHouses.length,125,'All physical houses shown publicly');
+assert.equal(publicHouses.find(h=>h.attributes['data-house']==='J05').attributes['aria-label'],'Casa J05');
+assert.equal(new Set(publicHouses.map(h=>h.children.find(c=>c.tag==='polygon').attributes.fill)).size,1,'Uniform neutral colors');
+assert.equal(publicElements.filter(el=>el.attributes['data-block-label']).length,10,'Every block labeled');
+assert.ok(publicHouses.every(h=>h.attributes['aria-label']==='Casa '+h.attributes['data-house']),'No status in public house accessibility names');
+assert.equal(geometry.filter(h=>h.block==='J').length,5);
 const html=fs.readFileSync('inventario.html','utf8');
 for(const id of ['modeIso','modePlan','mapInner','planOverlay','mapTooltip','mapModeLabel']){
  assert.ok(html.includes('id="'+id+'"'),'Missing isometric control: '+id);
@@ -62,4 +75,4 @@ assert.ok(html.indexOf('assets/isometric.js')<html.indexOf('./app.js'),'Load ren
 const app=fs.readFileSync('app.js','utf8');
 assert.ok(app.includes('AllegranzaIsometric.render(svg'),'app missing renderer integration');
 assert.ok(app.includes("setMapMode('2d')"),'Cannot switch back to the original plan');
-console.log('OK: 124 SVG 2.5D houses, unique IDs, selection, public privacy and 2D switch.');
+console.log('OK: 124 commercial houses, 125 neutral public models, 10 block labels, J05 visual-only and 2D switch.');
