@@ -507,3 +507,22 @@ html{min-width:320px}
 body.public-isometric .map-footer .legend,body.public-isometric #quickHouseCard{display:none!important}
 body.public-isometric #mapTooltip .tooltip-state{display:none!important}
 .iso-block-label{pointer-events:none;user-select:none}
+
+/* Plano original: hit targets remain interactive without hiding the architectural image. */
+.map-inner:not(.isometric-mode) .house-pin .house-marker {
+ opacity:0;
+ pointer-events:none;
+ transition:opacity .12s ease;
+}
+.map-inner:not(.isometric-mode) .house-pin:hover .house-marker,
+.map-inner:not(.isometric-mode) .house-pin:focus-visible .house-marker,
+.map-inner:not(.isometric-mode) .house-pin.inventory-picked .house-marker {
+ opacity:1;
+}
+.map-inner:not(.isometric-mode) .house-hit-area {fill:transparent;pointer-events:all;}
+@media (hover:none) {
+ .map-inner:not(.isometric-mode) .house-pin.picked .house-marker {opacity:1;}
+}
+@media (prefers-reduced-motion:reduce) {
+ .map-inner:not(.isometric-mode) .house-pin .house-marker {transition:none;}
+}

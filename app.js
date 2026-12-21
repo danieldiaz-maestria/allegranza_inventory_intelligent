@@ -371,22 +371,34 @@ function refreshMap(){
  for(const h of (admin()?state.lots:visibleInventory())){
   const g=document.createElementNS(ns,'g');
   const picking=state.inventoryPick!==null;const picked=picking?state.inventoryPick.has(h.id):h.id===state.selected;
-  g.setAttribute('class','house-pin '+((picking?!eligibleForInventory(h):!passes(h))?'ignored':'')+(picked?' picked':''));
+  g.setAttribute('class','house-pin '+((picking?!eligibleForInventory(h):!passes(h))?'ignored':'')+(picked?' picked':'')+(picking&&picked?' inventory-picked':''));
   g.setAttribute('data-house',h.id);
   if(picking)g.setAttribute('aria-pressed',String(picked));
   g.setAttribute('transform',`translate(${h.x} ${h.y})`);
   g.setAttribute('tabindex','0');
   g.setAttribute('role','button');
   g.setAttribute('aria-label',`Casa ${h.id}, ${statusText(h)}`);
+  // Invisible, lot-sized hit target. A is a long row; the lower blocks are horizontal pairs.
+  const hit=document.createElementNS(ns,'rect');
+  const rowA=h.block==='A'||h.id.startsWith('A');
+  hit.setAttribute('class','house-hit-area');
+  hit.setAttribute('x',rowA?-13.5:-28);
+  hit.setAttribute('y',rowA?-30:-14);
+  hit.setAttribute('width',rowA?27:56);
+  hit.setAttribute('height',rowA?54:28);
+  hit.setAttribute('fill','transparent');
+  hit.setAttribute('pointer-events','all');
   const circle=document.createElementNS(ns,'circle');
+  circle.setAttribute('class','house-marker');
   circle.setAttribute('r',h.id===state.selected?13:11.5);
   circle.setAttribute('fill',picking&&picked?'#2563eb':{
     disponible:'#12b68b',separada:'#3b82f6',reservada:'#e7af37',vendida:'#e8535b',
     bloqueada:'#805e70',no_habilitada:'#8a9bab'
   }[derivedStatus(h)]);
   const t=document.createElementNS(ns,'text');
+  t.setAttribute('class','house-marker');
   t.textContent=h.id.substring(1);
-  g.append(circle,t);
+  g.append(hit,circle,t);
   const hint=document.createElementNS(ns,'title');
   hint.textContent=publicViewer()?`${h.id} · ${statusText(h)}`:
   admin()?`${h.id} · ${h.area_m2} m² · ${houseListLabel(h)} · ${statusText(h)}`:
