@@ -12,12 +12,13 @@ function notify(message,bad=false){const e=ui('toast');e.textContent=message;e.c
 function getPrice(listNo,area){if(listNo===null||listNo===undefined)return state.additionalPrice;const x=state.prices.find(p=>p.list_no===listNo&&p.area_m2===area);return x?Number(x.price_cop):null}
 function derivedStatus(h){if(h.status==='separada')return Date.parse(h.hold_until)>Date.now()?'separada':'disponible';if(h.status==='vendida')return'vendida';if(h.status==='reservada')return'reservada';if(h.status==='bloqueada')return'bloqueada';return h.enabled?'disponible':'no_habilitada'}
 function statusText(h){return {disponible:'Disponible',separada:'Separada',reservada:'Reservada',vendida:'Vendida',bloqueada:'Bloqueada',no_habilitada:'No habilitada'}[derivedStatus(h)]}
-function selectedHouse(){return state.lots.find(x=>x.id===state.selected)}
+function selectedHouse(){return (publicIsometric()?state.mapGeometry||[]:state.lots).find(x=>x.id===state.selected)}
 function stateRole(){return state.profile?.role ?? 'consulta'}
 function editable(){return Boolean(state.session&&state.profile?.active && ['admin','asesor'].includes(stateRole()))}
 function admin(){return Boolean(state.session&&state.profile?.active && stateRole()==='admin')}
 function partner(){return Boolean(state.session&&state.profile?.active&&stateRole()==='socio')}
 function publicViewer(){return !admin()&&!advisor()&&!partner()}
+function publicIsometric(){return publicViewer()&&state.mapMode==='iso'}
 function excludedHouse(h){return h.status==='bloqueada'&&!h.delivered;}
 function limitedInventory(){return publicViewer()||advisor()}
 function visibleInventory(){return state.lots.filter(h=>!excludedHouse(h)&&(!limitedInventory()||derivedStatus(h)==='disponible'));}
@@ -101,7 +102,7 @@ function initializeNavigation(){
 
 async function init(){
  try{
- try{const resp=await fetch('./assets/lots.json');if(!resp.ok)throw Error('No fue posible abrir el plano');state.mapGeometry=await resp.json();state.lots=[];state.prices=[];}
+ try{const resp=await fetch('./assets/implantacion-lots.json?v=20261221');if(!resp.ok)throw Error('No fue posible abrir el plano');state.mapGeometry=await resp.json();state.lots=[];state.prices=[];}
  catch(error){notify(error.message,true);return}
  populateFilters();bind();initializeNavigation();setMapMode(state.mapMode);refresh();
  try{await loadPublic()}catch(e){notify('No fue posible consultar los estados públicos: '+e.message,true)}
@@ -267,11 +268,12 @@ function hideMapTooltip(){
 function showMapTooltip(h,event){
  if(state.mapMode!=='iso')return;
  const box=ui('mapTooltip');
+ if(publicIsometric()){box.innerHTML='<strong>Casa '+escaped(h.id)+'</strong>';}else{
  const price=housePrice(h);
  const showPrice=!publicViewer()&&h.enabled&&price!=null;
  box.innerHTML='<strong>Casa '+escaped(h.id)+'</strong>'+
   '<span class="tooltip-state '+derivedStatus(h)+'">'+escaped(statusText(h))+'</span>'+
-  (showPrice?'<small>'+escaped(shortCOP(price))+'</small>':'');
+  (showPrice?'<small>'+escaped(shortCOP(price))+'</small>':'');}
  const wrap=ui('mapWrap').getBoundingClientRect();
  const x=Math.max(12,Math.min(event.clientX-wrap.left+16,wrap.width-200));
  const y=Math.max(10,Math.min(event.clientY-wrap.top-58,wrap.height-88));
@@ -289,16 +291,23 @@ function setMapMode(mode){
  ui('modePlan').classList.toggle('is-active',!isIso);
  ui('modeIso').setAttribute('aria-pressed',String(isIso));
  ui('modePlan').setAttribute('aria-pressed',String(!isIso));
- ui('mapHeading').textContent=isIso?'Allegranza · vista horizontal':'Plano urbanístico original';
- ui('mapModeLabel').textContent=isIso?
-  'Vista horizontal alineada con las manzanas originales · volúmenes esquemáticos.':
-  'Implantación v04 · 124 viviendas; manzana G representada completa según el escenario aprobado.';
+ ui('mapHeading').textContent=isIso?'Allegranza · vista isométrica':'Plano urbanístico del proyecto';
  ui('mapSceneNote').classList.toggle('hidden',!isIso);
- if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
- ui('planOverlay').setAttribute('aria-label',limitedInventory()?'Plano interactivo de viviendas disponibles':isIso?'Vista isométrica interactiva del proyecto':'Plano 2D interactivo del proyecto');
+ if(!publicIsometric()&&!state.lots.some(h=>h.id===state.selected))state.selected=null;
+ syncMapPresentation();
  hideMapTooltip();
  refreshMap();
+ renderDetail();
  setZoom(state.zoom,false);
+}
+function syncMapPresentation(){
+ const neutral=publicIsometric(),isIso=state.mapMode==='iso';
+ document.body.classList.toggle('public-isometric',neutral);
+ ui('mapModeLabel').textContent=neutral?'Vista isométrica del conjunto · todas las manzanas':limitedInventory()?'Plano del proyecto · viviendas disponibles':isIso?'Distribución esquemática de las viviendas':'Implantación actualizada del proyecto';
+ ui('planOverlay').setAttribute('aria-label',neutral?'Vista isométrica de todas las viviendas':limitedInventory()?'Plano interactivo de viviendas disponibles':isIso?'Vista isométrica interactiva del proyecto':'Plano 2D interactivo del proyecto');
+ if(publicViewer()){
+  ui('demoBanner').innerHTML=neutral?'<strong>Vista pública de Allegranza.</strong> Explora la distribución completa del conjunto.':'<strong>Vista pública de Allegranza.</strong> Consulta únicamente las viviendas disponibles. Los precios requieren autorización como vendedor.';
+ }
 }
 function passes(h){let f=id=>ui(id).value;return (!f('filterBlock')||(h.block||h.id?.charAt(0))===f('filterBlock'))&&(!f('filterStage')||h.stage===Number(f('filterStage')))&&(!f('filterArea')||h.area_m2===Number(f('filterArea')))&&(!f('filterSearch')||h.id.toLowerCase().includes(f('filterSearch').trim().toLowerCase()))}
 function publicBlockHull(points){
@@ -343,10 +352,12 @@ function refreshMap(){
  const ns='http://www.w3.org/2000/svg';
  if(state.inventoryPick===null&&state.mapMode==='iso'&&window.AllegranzaIsometric){
   window.AllegranzaIsometric.render(svg,{
-   lots:admin()?state.lots:visibleInventory(),
+   lots:publicIsometric()?(state.mapGeometry||[]):admin()?state.lots:visibleInventory(),
+    neutral:publicIsometric(),
+    showVisualOnly:admin()||partner(),
    geometry:state.mapGeometry||state.lots,
    selected:state.selected,
-   matches:passes,
+   matches:publicIsometric()?h=>(!ui('filterBlock').value||h.block===ui('filterBlock').value)&&(!ui('filterSearch').value||h.id.toLowerCase().includes(ui('filterSearch').value.trim().toLowerCase())):passes,
    status:derivedStatus,
    statusText,
    onSelect:choose,
@@ -355,31 +366,8 @@ function refreshMap(){
   });
   return;
  }
- svg.setAttribute('viewBox','0 0 1350 1000');
- // Block identifiers are anchored to the original survey coordinates, outside the lots.
- // The lower blocks run diagonally; place the labels below their terminal pair of houses.
- const blockNames=new Map();
- for(const h of (state.mapGeometry||state.lots)){const name=h.id[0];if(!blockNames.has(name))blockNames.set(name,[]);blockNames.get(name).push(h);}
- for(const [name,homes] of blockNames){
-  let x,y;
-  if(name==='A'){
-   const mid=homes.reduce((a,h)=>({x:a.x+h.x/homes.length,y:a.y+h.y/homes.length}),{x:0,y:0});
-   x=mid.x+28;y=mid.y-39;
-  }else if(name==='J'){
-   const mid=homes.reduce((a,h)=>({x:a.x+h.x/homes.length,y:a.y+h.y/homes.length}),{x:0,y:0});
-   x=mid.x-32;y=mid.y-20;
-  }else{
-   const end=[...homes].sort((a,b)=>b.y-a.y).slice(0,2);
-   x=end.reduce((n,h)=>n+h.x/end.length,0)-25;
-   y=end.reduce((n,h)=>n+h.y/end.length,0)+38;
-  }
-  const label=document.createElementNS(ns,'text');
-  label.setAttribute('class','map-block-name');
-  label.setAttribute('data-block-label',name);
-  label.setAttribute('x',x.toFixed(2));label.setAttribute('y',y.toFixed(2));
-  label.setAttribute('aria-label','Manzana '+name);
-  label.textContent=name;svg.append(label);
- }
+ svg.setAttribute('viewBox','0 0 2048 875');
+ // The supplied implantation already contains the names and numbers of every block.
  for(const h of (admin()?state.lots:visibleInventory())){
   const g=document.createElementNS(ns,'g');
   const picking=state.inventoryPick!==null;const picked=picking?state.inventoryPick.has(h.id):h.id===state.selected;
@@ -410,7 +398,9 @@ function refreshMap(){
  }
 }
 function choose(id){
- if(limitedInventory()&&!visibleInventory().some(h=>h.id===id))return;
+ if(publicIsometric()){
+  if(!(state.mapGeometry||[]).some(h=>h.id===id))return;
+ }else if(limitedInventory()&&!visibleInventory().some(h=>h.id===id))return;
  if(!admin()&&excludedHouse(state.lots.find(h=>h.id===id)||{}))return;
  if(admin()&&state.inventoryPick!==null){const h=state.lots.find(x=>x.id===id);if(!eligibleForInventory(h))return notify('Esta vivienda no se puede habilitar',true);state.inventoryPick.has(id)?state.inventoryPick.delete(id):state.inventoryPick.add(id);renderInventoryPicker();refreshMap();return;}
  state.selected=id;
@@ -426,7 +416,7 @@ function deliveryEstimate(h){return ({1:'3,5 años',2:'3,5 – 4,5 años',3:'4,5
 function deliveryDetail(h){return '<div class="metric-box" style="margin:12px 0"><small>ENTREGA ESTIMADA · ETAPA '+escaped(h.stage)+'</small><b>'+escaped(deliveryEstimate(h))+'</b></div>';}
 function renderQuickHouse(){
  const h=selectedHouse(),card=ui('quickHouseCard');
- if(!h||(!admin()&&excludedHouse(h))||state.quickDismissedId===h.id){
+ if(publicIsometric()||!h||(!admin()&&excludedHouse(h))||state.quickDismissedId===h.id){
   card.classList.add('hidden');
   ui('quickPrice').textContent='';
   return;
@@ -465,6 +455,10 @@ function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
  renderQuickHouse();
  ui('detailNumber').textContent=h?.id??'—';
+ if(publicIsometric()){
+   el.innerHTML=h?'<h2 class="detail-title">Casa '+escaped(h.id)+'</h2><div class="metric-box"><small>MANZANA</small><b>'+escaped(h.block)+'</b></div>':'<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Explora su ubicación en el conjunto.</p></div>';
+   return;
+ }
  if(!h){el.innerHTML='<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Haz clic en el plano para consultar la casa y su estado.</p></div>';return}
  const status=derivedStatus(h);
  if(!admin()&&excludedHouse(h)){el.innerHTML='<p>Vivienda fuera del inventario comercial.</p>';return;}
@@ -799,9 +793,9 @@ async function loadPublic(){
  });
  if(!Array.isArray(publicRows))throw Error('El servicio público no devolvió una lista de viviendas');
  const map=new Map(publicRows.map(x=>[x.id,x]));
- const mapAsset=await fetch('./assets/lots.json');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
+ const mapAsset=await fetch('./assets/implantacion-lots.json?v=20261221');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
  const initial=await mapAsset.json();state.mapGeometry=initial;
- state.lots=initial.filter(x=>map.get(x.id)?.status==='disponible').map(x=>fixLot({...x,...map.get(x.id),status:'disponible',enabled:true,delivered:false}));if(!state.lots.some(h=>h.id===state.selected))state.selected=null;
+ state.lots=initial.filter(x=>map.get(x.id)?.status==='disponible').map(x=>fixLot({...x,...map.get(x.id),status:'disponible',enabled:true,delivered:false}));if(!(publicIsometric()?initial:state.lots).some(h=>h.id===state.selected))state.selected=null;
  state.prices=[];state.additionalPrice=null;state.users=[];state.reservations=[];
  if(state.socket){try{state.socket.close()}catch{}state.socket=null;}
  state.publicLoaded=true;state.remote=false;state.real=false;
@@ -838,9 +832,9 @@ async function loadRemote(){
    users=[state.profile];
  }
  if(!Array.isArray(houses)||!Array.isArray(reservations))throw Error('Datos comerciales inválidos');
- const mapAsset=await fetch('./assets/lots.json');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
+ const mapAsset=await fetch('./assets/implantacion-lots.json?v=20261221');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
  state.mapGeometry=await mapAsset.json();const positions=new Map(state.mapGeometry.map(l=>[l.id,l]));
- state.lots=houses.map(h=>fixLot({...positions.get(h.id),...h}));if(advisor())state.lots=state.lots.filter(h=>derivedStatus(h)==='disponible');if(!state.lots.some(h=>h.id===state.selected))state.selected=null;
+ state.lots=houses.map(h=>fixLot({...positions.get(h.id),...h,x:positions.get(h.id)?.x,y:positions.get(h.id)?.y}));if(advisor())state.lots=state.lots.filter(h=>derivedStatus(h)==='disponible');if(!state.lots.some(h=>h.id===state.selected))state.selected=null;
  if(state.lots.some(h=>!Number.isFinite(h.x)||!Number.isFinite(h.y)))throw Error('El inventario contiene viviendas sin coordenadas');
  state.reservations=reservations;
  state.pendingSales=admin()?await remoteRequest('/rest/v1/rpc/allegranza_pending_sales',{method:'POST',body:'{}'}):[];
@@ -861,7 +855,7 @@ function setSessionUI(){
  document.body.classList.toggle('public-mode',publicMode);
  document.body.classList.toggle('available-only',limitedInventory());
  if(limitedInventory())hideCommercialSummary();
- if(limitedInventory())ui('mapModeLabel').textContent='Plano del proyecto · viviendas disponibles';
+ syncMapPresentation();
  if(limitedInventory()){ui('tableStatus').value='';if(state.view==='mis')setView('plano');}
  // The inventory route retains the existing role and session behavior.
  const wasSignedIn=document.body.classList.contains('session-active');
@@ -878,7 +872,7 @@ function setSessionUI(){
  ui('rolePill').textContent=publicMode?(logged?'Cuenta pública · pendiente de aprobación':'Acceso público'):'Rol: '+(admin()?'Administrador':partner()?'Socio':'Vendedor');
  ui('connectionLabel').textContent=publicMode?(state.publicLoaded?'Estados públicos actualizados':'Consultando estados públicos'):(state.remote?'Datos comerciales sincronizados':'Conectando');
  ui('demoBanner').classList.toggle('hidden',!publicMode);
- ui('demoBanner').innerHTML='<strong>Vista pública de Allegranza.</strong> Consulta únicamente las viviendas disponibles. Los precios requieren autorización como vendedor.';
+ syncMapPresentation();
  const live=ui('livePill');live.classList.toggle('is-live',state.real||state.publicLoaded);
  live.querySelector('span:last-child').textContent=publicMode?(state.publicLoaded?'Estados actualizados':'Estado no disponible'):(state.real?'Actualización en vivo':'Conectado · sincronización');
  ui('syncText').textContent=state.lastSync?'Última actualización '+state.lastSync.toLocaleTimeString('es-CO'):'Consultando datos';

@@ -106,6 +106,21 @@ async function publicViewport(browser,width){
   assert.equal(await page.locator('#commercialSummary').evaluate(e=>e.hidden),true,'Public summary must be natively hidden');
   assert.equal(await page.locator('#kpiTotal').textContent(),'—','Public summary must not contain a total');
   assert.equal(await page.locator('#planOverlay [data-house]').count(),16,'Only available markers');
+   await page.waitForFunction(()=>document.getElementById('planImage').naturalWidth===2048);
+   assert.equal(await page.locator('#planOverlay').getAttribute('viewBox'),'0 0 2048 875','Image and markers aligned');
+   await page.locator('#modeIso').click();
+   await page.waitForFunction(()=>document.querySelectorAll('#planOverlay .iso-house').length===125);
+   assert.equal(await page.locator('#planOverlay .iso-block-label').count(),10,'All ten blocks labeled');
+   assert.equal(await page.locator('#planOverlay [data-house="J05"]').getAttribute('aria-label'),'Casa J05','Visual-only J05 has no commercial status');
+   assert.equal(await page.locator('#planOverlay .iso-house').evaluateAll(els=>new Set(els.map(e=>e.querySelector('polygon').getAttribute('fill'))).size),1,'All public volumes use one neutral color');
+   await assertHidden(page.locator('.map-footer .legend'),'Public isometric view hides commercial legend');
+   await page.locator('#planOverlay [data-house="J05"]').click();
+   assert.equal(await page.locator('#detailNumber').textContent(),'J05');
+   assert.equal(await page.locator('#detailContent .status-pill').count(),0,'No availability label after selection');
+   await assertHidden(page.locator('#quickHouseCard'),'No commercial quick card on public isometric view');
+   await page.locator('#modePlan').click();
+   assert.equal(await page.locator('#planOverlay .house-pin').count(),16,'Return to 2D availability view');
+
   if(width<=700){
    const height=await page.locator('#mapWrap').evaluate(e=>e.getBoundingClientRect().height);
    assert.ok(height<=330,width+': map must have compact height: '+height);
@@ -454,7 +469,7 @@ async function projectLanding(browser,width){
   await page.goto(ROOT+'/',{waitUntil:'networkidle'});
   await assertVisible(page.locator('#projectAuth'),'Public sign-in visible in the first screen');
   assert.equal(await page.locator('#app,#mapWrap,#commercialSummary,#sidebar').count(),0,'Project landing contains no inventory component');
-  assert.ok(!requests.some(url=>/supabase\.co|\/app\.js|\/assets\/lots\.json|plano-allegranza/.test(url)),'Project landing must not request inventory data or map assets');
+  assert.ok(!requests.some(url=>/supabase\.co|\/app\.js|\/assets\/lots\.json|plano-allegranza|allegranza-implantacion|implantacion-lots/.test(url)),'Project landing must not request inventory data or map assets');
   await assertNoPageOverflow(page,width);
   await page.locator('#projectAuth').click();
   await assertAccessPage(page,width);
