@@ -20,11 +20,13 @@ for(const fn of ['allegranza_create_reservation','allegranza_release_reservation
 if(!html.includes('data-view="reservas"')||!js.includes('function renderReservations()'))throw new Error('Falta el módulo de reservas');
 console.log('Módulo de reservas: controles y operaciones presentes');
 
-const svg=fs.readFileSync('assets/plano-allegranza-v04.svg','utf8');
-const mapped=[...svg.matchAll(/data-lot="([A-J]\d\d)"/g)].map(m=>m[1]);
-if(mapped.length!==124||new Set(mapped).size!==124||!houses.every(h=>mapped.includes(h.id)&&Number.isFinite(h.x)&&Number.isFinite(h.y)))throw Error('Plano v04 e inventario no coinciden');
-if(!html.includes('./assets/plano-allegranza-v04.svg'))throw Error('El plano anterior sigue activo');
-console.log('Plano v04: 124 posiciones, J incluida y G completa');
+const geometry=JSON.parse(fs.readFileSync('assets/implantacion-lots.json','utf8'));
+const idsMapped=new Set(geometry.map(h=>h.id));
+if(geometry.length!==125||idsMapped.size!==125||!houses.every(h=>idsMapped.has(h.id)))throw Error('La implantación visual no coincide con el inventario');
+if(!geometry.find(h=>h.id==='J05'&&h.visual_only===true)||houses.some(h=>h.id==='J05'))throw Error('J05 debe ser exclusivamente visual');
+if(geometry.some(h=>!Number.isFinite(h.x)||!Number.isFinite(h.y)||h.x<0||h.x>2048||h.y<0||h.y>875))throw Error('Coordenadas fuera de la nueva implantación');
+if(!html.includes('./assets/allegranza-implantacion.webp')||!fs.existsSync('assets/allegranza-implantacion.webp'))throw Error('La imagen nueva no está activa');
+console.log('Implantación: 125 posiciones visuales y 124 registros comerciales');
 
 cp.execFileSync(process.execPath,['--check','assets/partners.js'],{stdio:'inherit'});
 for(const id of ['sociosView','partnerContent','partnerFilter','partnerAdminPanel','partnerCSV','partnerPrint'])if(!html.includes('id="'+id+'"'))throw Error('Missing partner element '+id);

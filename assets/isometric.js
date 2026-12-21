@@ -1,12 +1,10 @@
 /* Allegranza · vista isométrica conceptual.
-   Ubicaciones basadas exclusivamente en las coordenadas originales de los 124 lotes.
+   Ubicaciones basadas en la implantación actualizada de 125 viviendas físicas. J05 es exclusivamente visual.
    Los volúmenes son esquemáticos; no representan fachadas, alturas ni calles construidas. */
 (function(){
  'use strict';
  const NS='http://www.w3.org/2000/svg';
- // The actual printed masterplan has a ~36° diagonal main row (A40→A01).
- // Rotate ONLY the presentation coordinates so that the same 124 lots form
- // a horizontal, wider-than-tall masterplan. Never mutate inventory geometry.
+ // Keep the supplied horizontal layout; rotation is presentation-only. Never mutate inventory geometry.
  function horizontalLayout(lots){
    const first=lots.find(h=>h.id==='A40'),last=lots.find(h=>h.id==='A01');
    const radians=first&&last?Math.atan2(last.y-first.y,last.x-first.x):0;
@@ -28,6 +26,8 @@
    return {lots:projected,bounds};
  }
  const COLOR={
+   neutral:{roof:'#a8b3af',roofLight:'#dce3de',left:'#f5f5ed',right:'#cbd2cb',accent:'#53665e'},
+   separada:{roof:'#3b82f6',roofLight:'#93c5fd',left:'#e8f3ff',right:'#b9d7f5',accent:'#2259a4'},
    disponible:{roof:'#159980',roofLight:'#54d9b7',left:'#e9f7f0',right:'#bad9cc',accent:'#06735f'},
    reservada:{roof:'#d6a036',roofLight:'#ffce67',left:'#fff1d3',right:'#efd59a',accent:'#9b6a14'},
    vendida:{roof:'#c64d61',roofLight:'#f38c9b',left:'#fae8e5',right:'#ddbbbb',accent:'#ab304b'},
@@ -76,36 +76,44 @@
    svg.append(el('rect',{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,fill:'url(#isoGround)'}));
    svg.append(el('rect',{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,fill:'url(#isoGrid)'}));
    const backdrop=el('g',{'aria-hidden':'true'});
-   // Neutral plot elevations preserve real spatial grouping without inventing roads or amenities.
+   // The supplied horizontal plan contains one long row (A), pairs of rows B–I and one vertical row J.
    for(const block of 'ABCDEFGHIJ'){
-     const coords=lots.filter(h=>h.id.startsWith(block)&&Number.isFinite(h.x)&&Number.isFinite(h.y)).map(h=>({x:h.x,y:h.y}));
-     if(coords.length<3)continue;
-     const outline=inflate(hull(coords),28);
-     const shadow=outline.map(x=>({x:x.x,y:x.y+10}));
-     backdrop.append(el('polygon',{points:p(shadow),fill:'#aabfb6',opacity:'.28'}));
-     backdrop.append(el('polygon',{points:p(outline),fill:'url(#isoParcel)',stroke:'#d4dfd8','stroke-width':2,'stroke-linejoin':'round'}));
-     const min=coords.reduce((a,v)=>v.x+v.y<a.x+a.y?v:a);
-     const label=el('g',{transform:'translate('+(min.x-19).toFixed(1)+' '+(min.y-24).toFixed(1)+')'});
-     label.append(el('circle',{r:13,fill:'#d9ebe4',stroke:'#c0d8cb','stroke-width':1.3}));
-     label.append(el('text',{'text-anchor':'middle','dominant-baseline':'central',
-       'font-size':'11','font-weight':'850',fill:'#557b6d'},block));
-     backdrop.append(label);
+     const coords=lots.filter(h=>h.id.startsWith(block)&&Number.isFinite(h.x)&&Number.isFinite(h.y));
+     if(!coords.length)continue;
+     const xs=coords.map(h=>h.x),ys=coords.map(h=>h.y);
+     const x=Math.min(...xs)-17,y=Math.min(...ys)-16,w=Math.max(...xs)-x+17,h=Math.max(...ys)-y+17;
+     backdrop.append(el('rect',{x,y:y+6,width:w,height:h,rx:8,fill:'#aabfb6',opacity:'.28'}));
+     backdrop.append(el('rect',{x,y,width:w,height:h,rx:8,fill:'url(#isoParcel)',stroke:'#d4dfd8','stroke-width':1.5}));
    }
    svg.append(backdrop);
  }
+ function addLabels(svg,lots){
+   const labels=el('g',{class:'iso-manazanas','pointer-events':'none'});
+   for(const block of 'ABCDEFGHIJ'){
+     const homes=lots.filter(h=>h.id.startsWith(block));
+     if(!homes.length)continue;
+     const x=(Math.min(...homes.map(h=>h.x))+Math.max(...homes.map(h=>h.x)))/2;
+     const y=Math.min(...homes.map(h=>h.y))-29;
+     const tag=el('g',{class:'iso-block-label','data-block-label':block,'aria-label':'Manzana '+block,transform:'translate('+x+' '+y+')'});
+     tag.append(el('rect',{x:-49,y:-11,width:98,height:22,rx:6,fill:'#f9fcfa',stroke:'#8ba99b','stroke-width':1.15}));
+     tag.append(el('text',{'text-anchor':'middle','dominant-baseline':'central','font-size':12,'font-weight':800,fill:'#34554a'},'MANZANA '+block));
+     labels.append(tag);
+   }
+   svg.append(labels);
+ }
  function building(svg,house,options){
-   const type=options.status(house);
+   const type=options.neutral?'neutral':options.status(house);
    const style=COLOR[type]||COLOR.no_habilitada;
-   const selected=house.id===options.selected;
-   const fading=!options.matches(house);
+   const selected=!options.decorative&&house.id===options.selected;
+   const fading=!options.decorative&&!options.matches(house);
    const g=el('g',{
      class:'iso-house'+(selected?' selected':'')+(fading?' filtered':''),
      transform:'translate('+house.x+' '+house.y+')',
-     role:'button',tabindex:'0',
-     'aria-label':'Casa '+house.id+', '+options.statusText(house),
+     role:options.decorative?'img':'button',tabindex:options.decorative?undefined:'0',
+     'aria-label':'Casa '+house.id+(options.neutral?'':', '+options.statusText(house)),
      'data-house':house.id
    });
-   g.append(el('title',{},'Casa '+house.id+' · '+options.statusText(house)));
+   g.append(el('title',{},'Casa '+house.id+(options.neutral?'':' · '+options.statusText(house))));
    if(selected){
      g.append(el('ellipse',{cx:0,cy:12,rx:18,ry:9,fill:'#049c8e',opacity:'.21'}));
      g.append(el('polygon',{points:'-16,1 0,-10 16,1 0,12',fill:'none',
@@ -132,6 +140,7 @@
        'font-size':10.4,'font-weight':800,fill:'#fff'},house.id));
      g.append(tag);
    }
+   if(options.decorative){svg.append(g);return;}
    const choose=()=>options.onSelect(house.id);
    g.addEventListener('click',choose);
    g.addEventListener('keydown',e=>{
@@ -158,7 +167,9 @@
    for(const h of [...scene.lots].sort((a,b)=>(a.y-b.y)||(a.x-b.x))){
      if(!Number.isFinite(h.x)||!Number.isFinite(h.y))continue;
      const data=visible.get(h.id);if(data)building(svg,{...data,x:h.x,y:h.y},options);
+     else if(h.visual_only&&options.showVisualOnly)building(svg,h,{...options,neutral:true,decorative:true});
    }
+   addLabels(svg,scene.lots);
  }
  window.AllegranzaIsometric={render};
 })();
