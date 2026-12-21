@@ -106,6 +106,17 @@ async function publicViewport(browser,width){
   assert.equal(await page.locator('#commercialSummary').evaluate(e=>e.hidden),true,'Public summary must be natively hidden');
   assert.equal(await page.locator('#kpiTotal').textContent(),'—','Public summary must not contain a total');
   assert.equal(await page.locator('#planOverlay [data-house]').count(),16,'Only available markers');
+   if(width===1440){
+    const pin=page.locator('#planOverlay .house-pin[data-house="A40"]');
+    const marker=pin.locator('circle.house-marker');
+    assert.equal(await marker.evaluate(e=>getComputedStyle(e).opacity),'0','2D markers hidden at rest');
+    assert.equal(await pin.locator('.house-hit-area').count(),1,'Invisible lot-sized hit target');
+    await pin.hover();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.house-pin[data-house="A40"] circle')).opacity==='1');
+    await page.locator('#mapHeading').hover();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.house-pin[data-house="A40"] circle')).opacity==='0');
+   }
+
    await page.waitForFunction(()=>document.getElementById('planImage').naturalWidth===2048);
    assert.equal(await page.locator('#planOverlay').getAttribute('viewBox'),'0 0 2048 875','Image and markers aligned');
    await page.locator('#modeIso').click();
@@ -339,7 +350,13 @@ async function mobileScrollChaining(browser){
  try{
   await page.goto(INVENTORY,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#rolePill')?.textContent?.includes('Acceso público'),{timeout:12000});
-  // The public view intentionally collapses full house details, so add a
+  // Touch users can select a location even when the marker starts invisible.
+   const touchPin=page.locator('#planOverlay .house-pin[data-house="A40"]');
+   assert.equal(await touchPin.locator('circle').evaluate(e=>getComputedStyle(e).opacity),'0');
+   await touchPin.tap();
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.house-pin[data-house="A40"] circle')).opacity==='1');
+   await assertVisible(page.locator('#quickHouseCard'),'Touch selection reveals house marker and summary');
+   // The public view intentionally collapses full house details, so add a
   // test-only continuation section to verify document-scroll handoff.
   await page.evaluate(()=>{
    const continuation=document.createElement('div');
