@@ -295,3 +295,11 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 .session-opening #projectHome{display:none}
 .project-access,.access-link{text-decoration:none}
 #authButton.access-link{display:flex;align-items:center;justify-content:center}
+
+/* Official Allegranza artwork, transparent white for dark brand surfaces. */
+.allegranza-logo{display:block;object-fit:contain;height:auto;max-width:100%}
+.project-brand .allegranza-logo{width:156px;max-height:82px}
+.access-brand .allegranza-logo{width:180px;max-height:101px}
+.sidebar .brand .allegranza-logo{width:168px;max-height:94px}
+@media(max-width:600px){.project-header .project-brand .allegranza-logo{width:116px;max-height:65px}.sidebar .brand .allegranza-logo{width:145px;max-height:82px}}
+@media(max-width:380px){.project-header .project-brand .allegranza-logo{width:108px;max-height:61px}}
