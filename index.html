@@ -9,7 +9,7 @@
   <!-- Preserve the existing approved authentication callback and legacy map deep link. -->
   <script>(()=>{const forward=()=>{const fragment=new URLSearchParams(location.hash.slice(1));if(fragment.has("access_token")||fragment.has("error"))location.replace("./inventario.html"+location.search+location.hash);else if(location.hash==="#app")location.replace("./inventario.html");};forward();window.addEventListener("hashchange",forward);})();</script>
   <link rel="stylesheet" href="./styles.css?v=20261216-split" />
-  <link rel="stylesheet" href="./assets/design.css?v=20261223-logo" />
+  <link rel="stylesheet" href="./assets/design.css?v=20261223-vector" />
   <link rel="preload" href="./assets/project/fachadas-ocaso.webp" as="image" />
 </head>
 <body class="project-page">
@@ -19,7 +19,7 @@
     <div class="hero-shade"></div>
     <header class="project-header">
       <a href="#inicio" class="project-brand" aria-label="Allegranza, inicio">
-        <img class="allegranza-logo" src="./assets/project/logo-allegranza.png" alt="Allegranza, conjunto residencial" width="491" height="276">
+        <img class="allegranza-logo" src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza, conjunto residencial" width="491" height="276">
       </a>
       <nav class="project-nav" aria-label="Navegación del proyecto">
         <a href="#proyecto">El proyecto</a><a href="#viviendas">Viviendas</a><a href="#zonas-sociales">Zonas sociales</a>

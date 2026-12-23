@@ -42,8 +42,8 @@ if((html.match(/href="\.\/acceso\.html"/g)||[]).length!==2||!landing.includes('h
 if(landing.includes('id="app"')||landing.includes('id="mapWrap"')||landing.includes('./app.js')||landing.includes('./assets/lots.json')||html.includes('id="projectHome"')||html.includes('assets/project.js')||!landing.includes('href="./inventario.html"')||!html.includes('class="project-back-link" href="./"'))throw Error('The commercial project and interactive inventory must be separate documents');
 console.log('Registration and separation comment controls present');
 
-const logoPath='assets/project/logo-allegranza.png';
+const logoPath='assets/project/logo-allegranza-vector.svg';
 if(!fs.existsSync(logoPath)||![landing,html,access].every(page=>page.includes('src="./'+logoPath+'"')&&page.includes('class="allegranza-logo"')))throw Error('El logo de Allegranza debe estar presente en las tres páginas');
-const logo=fs.readFileSync(logoPath);
-if(logo[25]!==6)throw Error('El logo debe ser un PNG RGBA con transparencia');
-console.log('Logo oficial: PNG RGBA presente en proyecto, acceso e inventario');
+const logo=fs.readFileSync(logoPath,'utf8');
+if(!logo.includes('<svg')||!logo.includes('viewBox=')||!logo.includes('<path')||/<(?:image|text)\b/.test(logo))throw Error('El logo debe ser SVG vectorial sin imágenes ni fuentes externas');
+console.log('Logo vectorial: SVG con trazados presente en proyecto, acceso e inventario');
