@@ -47,3 +47,6 @@ if(!fs.existsSync(logoPath)||![landing,html,access].every(page=>page.includes('s
 const logo=fs.readFileSync(logoPath,'utf8');
 if(!logo.includes('<svg')||!logo.includes('viewBox=')||!logo.includes('<path')||/<(?:image|text)\b/.test(logo))throw Error('El logo debe ser SVG vectorial sin imágenes ni fuentes externas');
 console.log('Logo vectorial: SVG con trazados presente en proyecto, acceso e inventario');
+
+if(!html.includes('id="sessionLoader"')||!html.includes('html.session-opening #app{visibility:hidden;opacity:0;pointer-events:none}')||!html.includes('Preparando tu sesión'))throw Error('Falta transición segura de sesión');
+cp.execFileSync(process.execPath,['scripts/check-startup.cjs'],{stdio:'inherit'});

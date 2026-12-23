@@ -9,10 +9,35 @@
   <title>Inventario de viviendas · Allegranza</title>
   <script src="./assets/auth-client.js?v=20261216-split"></script>
   <script>try{const session=JSON.parse(localStorage.getItem(AllegranzaAuth.keyName)||"null");if(session?.access_token||new URLSearchParams(location.hash.slice(1)).has("access_token"))document.documentElement.classList.add("session-opening")}catch{}</script>
+  <link rel="preconnect" href="https://kbnxwuznzjeaeocinfeb.supabase.co" crossorigin>
+  <style>
+    #sessionLoader{display:none}
+    html.session-opening{background:#27362d}
+    html.session-opening #app{visibility:hidden;opacity:0;pointer-events:none}
+    html.session-opening #sessionLoader{display:flex;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:24px;background:#27362d;color:#fff;font:15px system-ui,sans-serif;text-align:center}
+    #sessionLoader img{width:min(200px,65vw);height:auto;display:block}
+    #sessionLoader .session-spinner{width:30px;height:30px;border:2px solid #ffffff35;border-top-color:#d7bf9c;border-radius:50%;animation:session-spin .9s linear infinite}
+    #sessionLoader p{margin:0}
+    #sessionLoader a{color:#fff;text-underline-offset:4px}
+    #sessionLoader .session-slow{font-size:13px;color:#eee4d4;max-width:280px}
+    #sessionLoader .session-slow[hidden]{display:none}
+    @keyframes session-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#sessionLoader .session-spinner{animation:none}}
+  </style>
   <link rel="stylesheet" href="./styles.css?v=20261221-hover" />
   <link rel="stylesheet" href="./assets/design.css?v=20261223-vector" />
 </head>
 <body class="public-mode available-only">
+<div id="sessionLoader">
+  <img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza, conjunto residencial" width="491" height="276">
+  <div class="session-spinner" aria-hidden="true"></div>
+  <p role="status" aria-live="polite">Preparando tu sesión…</p>
+  <div class="session-slow" id="sessionSlow" hidden>
+    <p>La conexión está tardando más de lo habitual.</p>
+    <a href="./inventario.html">Volver a intentar</a>
+  </div>
+</div>
+<script>if(document.documentElement.classList.contains('session-opening'))setTimeout(()=>{if(document.documentElement.classList.contains('session-opening'))document.getElementById('sessionSlow').hidden=false},12000)</script>
 <div id="app" tabindex="-1">
   <aside class="sidebar" id="sidebar" aria-label="Navegación y sesión de Allegranza">
     <div class="sidebar-brand-row">
@@ -220,6 +245,6 @@
 <script src="./assets/isometric.js?v=20261221-j05" defer></script>
   <script src="./assets/commercial.js?v=20261221-j05" defer></script>
   <script src="./assets/partners.js" defer></script>
-  <script src="./app.js?v=20261221-j05" defer></script>
+  <script src="./app.js?v=20261223-startup" defer></script>
 </body>
 </html>

@@ -100,15 +100,35 @@ function initializeNavigation(){
  syncNavigation();
 }
 
+// Coordinates are a static asset: reuse them for all public and commercial refreshes.
+let mapGeometryPromise=null;
+function ensureMapGeometry(){
+ if(state.mapGeometry)return Promise.resolve(state.mapGeometry);
+ if(!mapGeometryPromise)mapGeometryPromise=fetch('./assets/implantacion-lots.json?v=20261221-j05').then(async resp=>{
+   if(!resp.ok)throw Error('No fue posible cargar coordenadas del plano v04');
+   const geometry=await resp.json();
+   if(!Array.isArray(geometry))throw Error('Coordenadas del plano inválidas');
+   state.mapGeometry=geometry;return geometry;
+ }).catch(error=>{mapGeometryPromise=null;throw error});
+ return mapGeometryPromise;
+}
 async function init(){
+ const app=ui('app'),opening=document.documentElement.classList.contains('session-opening');
+ if(opening){app.inert=true;app.setAttribute('aria-busy','true')}
  try{
- try{const resp=await fetch('./assets/implantacion-lots.json?v=20261221-j05');if(!resp.ok)throw Error('No fue posible abrir el plano');state.mapGeometry=await resp.json();state.lots=[];state.prices=[];}
- catch(error){notify(error.message,true);return}
- populateFilters();bind();initializeNavigation();setMapMode(state.mapMode);refresh();
- try{await loadPublic()}catch(e){notify('No fue posible consultar los estados públicos: '+e.message,true)}
- await recoverSession();
- state.publicTimer=setInterval(()=>{if(publicViewer())loadPublic().catch(()=>{})},30000);
- }finally{document.documentElement.classList.remove('session-opening');}
+   try{await ensureMapGeometry();state.lots=[];state.prices=[];}
+   catch(error){notify(error.message,true);return}
+   populateFilters();bind();initializeNavigation();setMapMode(state.mapMode);
+   // Restore the authenticated dashboard first. Only visitors and inactive accounts need the public snapshot.
+   const restored=await recoverSession();
+   if(!restored){
+     try{await loadPublic()}catch(e){setSessionUI();refresh();notify('No fue posible consultar los estados públicos: '+e.message,true)}
+   }
+   state.publicTimer=setInterval(()=>{if(publicViewer())loadPublic().catch(()=>{})},30000);
+ }finally{
+   app.inert=false;app.removeAttribute('aria-busy');
+   document.documentElement.classList.remove('session-opening');
+ }
 }
 function populateFilters(){
  for(const block of 'ABCDEFGHIJ'){const e=document.createElement('option');e.value=block;e.textContent=`Manzana ${block}`;ui('filterBlock').appendChild(e)}
@@ -772,7 +792,7 @@ async function recoverSession(){
    const reason=fragment.get('error_description')||fragment.get('error')||'No se pudo confirmar la cuenta.';
    window.history.replaceState(null,'',window.location.pathname+window.location.search);
    notify(reason,true);
-   return;
+   return false;
  }
  const fromInvite=fragment.get('type')==='invite';
  if(fragment.has('access_token')&&fragment.has('refresh_token')){
@@ -785,16 +805,20 @@ async function recoverSession(){
    window.history.replaceState(null,'',window.location.pathname+window.location.search);
  }
  let old=null;try{old=JSON.parse(localStorage.getItem(keyName)||'null')}catch{}
- if(!old)return;
+ if(!old?.access_token)return false;
  storeSession(old);
  try{
-   if(old.expires_at && Date.now()/1000>=old.expires_at-45)await refreshToken();
-   await remoteRequest('/auth/v1/user');await loadRemote();
+   // loadRemote verifies/renews the token and resolves the profile exactly once.
+   await loadRemote();
    if(fromInvite){ui('passwordModal').classList.remove('hidden');notify('Invitación aceptada. Crea tu contraseña para acceder en adelante.');}
+   return true;
  }catch(e){
    storeSession(null);
+   Object.assign(state,{profile:null,lots:[],prices:[],additionalPrice:null,users:[],reservations:[],audit:[],pendingSales:[],holdComments:{},partnerData:null,partnerAdmin:null,remote:false,publicLoaded:false,real:false,selected:null});
+   if(state.socket){try{state.socket.close()}catch{}state.socket=null;}
    notify('No fue posible iniciar la sesión: '+e.message,true);
    setSessionUI();
+   return false;
  }
 }
 async function refreshToken(){if(!state.session?.refresh_token)throw Error('No hay credencial de renovación');const x=await remoteRequest('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:state.session.refresh_token})});storeSession({...state.session,...x,expires_at:Math.floor(Date.now()/1000)+x.expires_in})}
@@ -805,8 +829,7 @@ async function loadPublic(){
  });
  if(!Array.isArray(publicRows))throw Error('El servicio público no devolvió una lista de viviendas');
  const map=new Map(publicRows.map(x=>[x.id,x]));
- const mapAsset=await fetch('./assets/implantacion-lots.json?v=20261221-j05');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
- const initial=await mapAsset.json();state.mapGeometry=initial;
+ const initial=await ensureMapGeometry();
  state.lots=initial.filter(x=>map.get(x.id)?.status==='disponible').map(x=>fixLot({...x,...map.get(x.id),status:'disponible',enabled:true,delivered:false}));if(!(publicIsometric()?initial:state.lots).some(h=>h.id===state.selected))state.selected=null;
  state.prices=[];state.additionalPrice=null;state.users=[];state.reservations=[];
  if(state.socket){try{state.socket.close()}catch{}state.socket=null;}
@@ -823,15 +846,19 @@ async function loadRemote(){
  if(!state.profile.active||!['admin','asesor','socio'].includes(state.profile.role)){
    state.audit=[];await loadPublic();return;
  }
- let houses, prices=[],settings=[],users=[],reservations=[];
+ let houses, prices=[],settings=[],users=[],reservations=[],pendingSales=[],holdComments={},partnerAdmin=null,audit=[];
  const reservePath='/rest/v1/allegranza_reservations?select=id,house_id,advisor_id,status,locked_price_cop,note,close_note,created_at,closed_at,created_by,closed_by&order=created_at.desc&limit=2000';
  if(admin()){
-   [houses,prices,settings,users,reservations]=await Promise.all([
+   [houses,prices,settings,users,reservations,pendingSales,holdComments,partnerAdmin,audit]=await Promise.all([
      remoteRequest('/rest/v1/allegranza_houses?select=id,block,unit_no,stage,area_m2,list_no,additional,delivered,plan_marked,enabled,status,agent_id,status_set_by,status_changed_at,agreed_price_cop,reserved_at,sold_at,updated_at,hold_until,hold_owner,hold_price&order=id.asc'),
      remoteRequest('/rest/v1/allegranza_prices?select=list_no,area_m2,price_cop&order=list_no.asc'),
      remoteRequest('/rest/v1/allegranza_settings?select=key,value_numeric'),
      remoteRequest('/rest/v1/allegranza_profiles?select=user_id,role,active,email,display_name,email_verified,created_at,whatsapp,referral_name&order=created_at.asc'),
-     remoteRequest(reservePath)
+     remoteRequest(reservePath),
+     remoteRequest('/rest/v1/rpc/allegranza_pending_sales',{method:'POST',body:'{}'}),
+     remoteRequest('/rest/v1/rpc/allegranza_hold_comments',{method:'POST',body:'{}'}).catch(()=>({})),
+     remoteRequest('/rest/v1/rpc/allegranza_partner_admin',{method:'POST',body:'{}'}).catch(()=>null),
+     remoteRequest('/rest/v1/allegranza_audit?select=id,house_id,actor,event,old_status,new_status,note,created_at&order=id.desc&limit=100').catch(()=>[])
    ]);
  }else if(partner()){
    state.partnerData=await remoteRequest('/rest/v1/rpc/allegranza_partner_dashboard',{method:'POST',body:JSON.stringify({p_from:ui('partnerFrom').value||null,p_to:ui('partnerTo').value||null})});
@@ -844,21 +871,15 @@ async function loadRemote(){
    users=[state.profile];
  }
  if(!Array.isArray(houses)||!Array.isArray(reservations))throw Error('Datos comerciales inválidos');
- const mapAsset=await fetch('./assets/implantacion-lots.json?v=20261221-j05');if(!mapAsset.ok)throw Error('No fue posible cargar coordenadas del plano v04');
- state.mapGeometry=await mapAsset.json();const positions=new Map(state.mapGeometry.map(l=>[l.id,l]));
+ const geometry=await ensureMapGeometry();const positions=new Map(geometry.map(l=>[l.id,l]));
  state.lots=houses.map(h=>fixLot({...positions.get(h.id),...h,x:positions.get(h.id)?.x,y:positions.get(h.id)?.y}));if(advisor())state.lots=state.lots.filter(h=>derivedStatus(h)==='disponible');if(!state.lots.some(h=>h.id===state.selected))state.selected=null;
  if(state.lots.some(h=>!Number.isFinite(h.x)||!Number.isFinite(h.y)))throw Error('El inventario contiene viviendas sin coordenadas');
  state.reservations=reservations;
- state.pendingSales=admin()?await remoteRequest('/rest/v1/rpc/allegranza_pending_sales',{method:'POST',body:'{}'}):[];
- state.prices=prices;state.users=users;
- state.holdComments=admin()?await remoteRequest('/rest/v1/rpc/allegranza_hold_comments',{method:'POST',body:'{}'}).catch(()=>({})):{};
- if(admin())state.partnerAdmin=await remoteRequest('/rest/v1/rpc/allegranza_partner_admin',{method:'POST',body:'{}'}).catch(()=>null);
+ state.pendingSales=pendingSales;state.prices=prices;state.users=users;
+ state.holdComments=holdComments;state.partnerAdmin=partnerAdmin;state.audit=audit;
  state.additionalPrice=admin()?Number(settings.find(x=>x.key==='additional_price_cop')?.value_numeric??0)||null:null;
  state.remote=true;state.publicLoaded=false;state.lastSync=new Date();
  setSessionUI();if(partner()&&!state.partnerOpened){state.partnerOpened=true;setView('socios');}refresh();
- if(admin())try{
-  state.audit=await remoteRequest('/rest/v1/allegranza_audit?select=id,house_id,actor,event,old_status,new_status,note,created_at&order=id.desc&limit=100');
- }catch{state.audit=[]} else state.audit=[];
  if(state.view==='actividad')renderAudit();
  initRealtime();
 }
@@ -872,7 +893,6 @@ function setSessionUI(){
  // The inventory route retains the existing role and session behavior.
  const wasSignedIn=document.body.classList.contains('session-active');
  document.body.classList.toggle('session-active',logged);
- if(logged&&(state.remote||state.publicLoaded))document.documentElement.classList.remove('session-opening');
  if(logged!==wasSignedIn)window.scrollTo({top:0,behavior:'instant'});
  syncListFilter();
  // Avoid retaining list-based filters when changing from admin to seller/public.
