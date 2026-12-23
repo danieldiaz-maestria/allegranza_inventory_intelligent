@@ -41,3 +41,9 @@ for(const id of ['holdCommentModal','holdCommentForm','holdCommentInput','holdCo
 if((html.match(/href="\.\/acceso\.html"/g)||[]).length!==2||!landing.includes('href="./acceso.html"')||html.includes('id="authModal"')||access.includes('id="app"'))throw Error('Access route must be separate from project and inventory');
 if(landing.includes('id="app"')||landing.includes('id="mapWrap"')||landing.includes('./app.js')||landing.includes('./assets/lots.json')||html.includes('id="projectHome"')||html.includes('assets/project.js')||!landing.includes('href="./inventario.html"')||!html.includes('class="project-back-link" href="./"'))throw Error('The commercial project and interactive inventory must be separate documents');
 console.log('Registration and separation comment controls present');
+
+const logoPath='assets/project/logo-allegranza.png';
+if(!fs.existsSync(logoPath)||![landing,html,access].every(page=>page.includes('src="./'+logoPath+'"')&&page.includes('class="allegranza-logo"')))throw Error('El logo de Allegranza debe estar presente en las tres páginas');
+const logo=fs.readFileSync(logoPath);
+if(logo[25]!==6)throw Error('El logo debe ser un PNG RGBA con transparencia');
+console.log('Logo oficial: PNG RGBA presente en proyecto, acceso e inventario');
