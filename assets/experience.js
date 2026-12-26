@@ -1,0 +1,226 @@
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const asset = (name, ext='webp') => './experience/'+name+'.'+ext;
+const pressed = (el, value) => el.setAttribute('aria-pressed',String(value));
+const flight = $('flightVideo'), range = $('orbitRange');
+let target = 0, scheduled = false;
+function seek(){
+  if(!Number.isFinite(flight.duration) || flight.seeking) return;
+  const time = target * Math.max(0,flight.duration-.06);
+  if(Math.abs(time-flight.currentTime)>.025) flight.currentTime=time;
+}
+function orbit(progress, manual=false){
+  target=Math.max(0,Math.min(1,progress));
+  range.value=Math.round(target*1000);
+  $('orbitPercent').textContent=Math.round(target*100)+'%';
+  range.setAttribute('aria-valuetext',$('orbitPercent').textContent);
+  if(!flight.hasAttribute('src') && (manual || (target>0 && target<1 && !navigator.connection?.saveData))){
+    flight.src=flight.dataset.src;
+  }
+  seek();
+}
+flight.addEventListener('loadedmetadata',seek);
+flight.addEventListener('seeked',seek);
+flight.onloadeddata=()=>flight.classList.add('ready');
+flight.onerror=()=>{flight.classList.remove('ready');$('orbitHint').textContent='Vista fija · video no disponible';range.disabled=true};
+const distance=()=>Math.max(0,$('descubrir').offsetHeight-document.querySelector('.flight-stage').offsetHeight);
+range.oninput=()=>{
+  const p=Number(range.value)/1000;
+  orbit(p,true);
+  if(!reduce.matches && distance()) window.scrollTo({top:p*distance(),behavior:'instant'});
+};
+function scrollFrame(){
+  scheduled=false;
+  $('nav').classList.toggle('solid',scrollY>45);
+  if(!reduce.matches && distance()) orbit(scrollY/distance());
+}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(scrollFrame)}}
+window.addEventListener('scroll',schedule,{passive:true});
+window.addEventListener('resize',schedule);
+if(reduce.matches || navigator.connection?.saveData) $('orbitHint').textContent='Usa el control para activar el video.';
+scrollFrame();
+
+const rooms=[
+ ['Fachada','facade-day','facade-evening',1,'Exterior','Conoce la arquitectura de las viviendas Allegranza.'],
+ ['Sala y comedor','living-day','living-evening',1,'Primer piso','Un espacio abierto hacia el patio para reunirse en familia.','living'],
+ ['Cocina','kitchen',null,1,'Primer piso','La cocina se integra al área social de la vivienda.'],
+ ['Patio','patio-day','patio-evening',1,'Primer piso','Un rincón al aire libre en el corazón de la casa.'],
+ ['Escaleras','stairs-day','stairs-evening',1,'Circulación','La conexión entre los dos pisos.'],
+ ['Habitación','bedroom-day','bedroom-evening',2,'Segundo piso','Luz natural y un espacio para descansar.','bedroom'],
+ ['Baño','bath',null,2,'Segundo piso','Una mirada a los acabados interiores.']
+];
+const spaces=[
+ ['Piscina','pool','Bienestar','La terraza y el agua al caer la tarde.'],
+ ['Vista aérea','water','Piscina','Explora la piscina desde arriba.'],
+ ['Club social','clubhouse','Encuentros','Un punto de encuentro junto a las zonas verdes.'],
+ ['Salón social','social','Encuentros','Observa cómo cambia la luz al atardecer.'],
+ ['Gimnasio','gym','Actividad física','Entrena con vista a los jardines.'],
+ ['Parque infantil','playground','Familia','Un espacio al aire libre para jugar.'],
+ ['Cancha y pista','park','Deporte','Recorre la pista y la cancha junto a la zona verde.']
+];
+let type='med', floor=1, room=0, space=0, evening=true, selected=null;
+const plans={
+ med1:[[66,14,2],[28,22,3],[32,41,1],[86,49,4]],
+ esq1:[[29,14,2],[69,22,3],[68,41,1],[14,49,4]],
+ med2:[[69,68,5],[17,69,6],[80,43,4]],
+ esq2:[[33,71,5],[72,70,6],[35,46,4]]
+};
+function selectThumb(id,index){
+  const rail=$(id);
+  [...rail.children].forEach((b,i)=>pressed(b,i===index));
+  const b=rail.children[index];
+  rail.scrollLeft+=b.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-b.offsetWidth)/2;
+}
+function thumbnails(id,items,choose){
+  items.forEach(([name,image],i)=>{
+    const b=document.createElement('button'), img=new Image(), label=document.createElement('span');
+    img.alt='';img.loading='lazy';img.src=asset(image);label.textContent=name;
+    b.className='thumb';b.append(img,label);b.onclick=()=>choose(i);$(id).append(b);
+  });
+}
+function motion(prefix){
+  const video=$(prefix+'Video'), button=$(prefix+'Motion');
+  function label(on){
+    button.textContent=prefix==='room'?(on?'Ⅱ':'▶'):(on?'Ⅱ Pausar':'▶ Ver en movimiento');
+    button.setAttribute('aria-label',on?'Pausar video':'Ver en movimiento');
+    pressed(button,on);
+  }
+  video.onplaying=()=>{video.classList.add('ready');label(true)};
+  video.onpause=()=>label(false);
+  video.onerror=()=>{video.hidden=true;button.textContent='Video no disponible';button.disabled=true};
+  button.onclick=async()=>{
+    if(!video.paused){video.pause();return}
+    if(!video.hasAttribute('src'))video.src=asset(button.dataset.clip,'mp4');
+    video.hidden=false;
+    try{await video.play()}catch(error){if(error.name!=='AbortError')video.hidden=true}
+  };
+  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)video.pause()}).observe(video.parentElement);
+  return clip=>{
+    video.pause();video.hidden=true;video.classList.remove('ready');
+    if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
+    button.hidden=!clip;button.disabled=false;button.dataset.clip=clip||'';label(false);
+  };
+}
+const roomClip=motion('room'), spaceClip=motion('amenity');
+function changeImage(id,name,description){
+  const img=$(id), src=asset(name);
+  img.alt=description;
+  if(img.getAttribute('src')===src)return;
+  img.onload=()=>{if(!reduce.matches)img.animate([{opacity:.5,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:650,easing:'ease-out'})};
+  img.src=src;
+}
+function renderFloor(){
+  const kind=type==='med'?'Medianera':'Esquinera';
+  $('roomContext').textContent=(selected?'Casa '+selected.id+' · ':'')+kind;
+  $('planHeading').textContent=selected?'Casa '+selected.id:'Planta de la vivienda';
+  document.querySelectorAll('[data-type]').forEach(b=>pressed(b,b.dataset.type===type));
+  document.querySelectorAll('[data-floor]').forEach(b=>pressed(b,+b.dataset.floor===floor));
+  $('floorImage').src=asset(type+'-'+floor);
+  $('floorImage').alt=kind+' · piso '+floor;
+  $('floorPins').replaceChildren();
+  for(const [x,y,index] of plans[type+floor]){
+    const b=document.createElement('button');
+    b.className='floor-pin'+(room===index?' active':'');b.textContent='+';
+    b.title=rooms[index][0];b.setAttribute('aria-label','Ver '+b.title);
+    b.style.setProperty('--x',x+'%');b.style.setProperty('--y',y+'%');
+    b.onclick=()=>{showRoom(index,true);if(innerWidth<=680)$('roomShell').scrollIntoView({block:'center'})};
+    $('floorPins').append(b);
+  }
+}
+function showRoom(index,keepFloor=false){
+  room=(index+rooms.length)%rooms.length;
+  const [name,day,dusk,level,category,desc,clip]=rooms[room];
+  if(!keepFloor)floor=level;
+  roomClip(clip);
+  changeImage('roomImage',evening&&dusk?dusk:day,name);
+  $('roomTitle').textContent=name;$('roomDescription').textContent=desc;$('roomCategory').textContent=category;
+  $('lightControls').hidden=!dusk;pressed($('day'),!evening);pressed($('dusk'),evening);
+  selectThumb('rooms',room);renderFloor();
+}
+function showSpace(i){
+  space=i;
+  const [name,image,category,desc]=spaces[space];
+  spaceClip(image);changeImage('amenityImage',image,name);
+  $('amenityTitle').textContent=name;$('amenityCategory').textContent=category;$('amenityDescription').textContent=desc;
+  selectThumb('amenities',space);
+}
+thumbnails('rooms',rooms,showRoom);thumbnails('amenities',spaces,showSpace);
+$('roomNext').onclick=()=>showRoom(room+1);$('roomPrev').onclick=()=>showRoom(room-1);
+$('day').onclick=()=>{evening=false;showRoom(room,true)};
+$('dusk').onclick=()=>{evening=true;showRoom(room,true)};
+document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>showRoom(+b.dataset.floor===2?5:1));
+document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
+  if(type!==b.dataset.type){clearSelection();type=b.dataset.type;showRoom(room,true)}
+});
+showRoom(0);showSpace(0);
+
+const viewport=$('mapViewport'),canvas=$('mapCanvas'),block=$('blockSelect'),lot=$('lotSelect');
+let lots=[],zoom=1;
+const markers=new Map();
+function center(x,y){
+  viewport.scrollTo({left:x/2048*canvas.offsetWidth-viewport.clientWidth/2,top:y/875*canvas.offsetHeight-viewport.clientHeight/2,behavior:reduce.matches?'instant':'smooth'});
+}
+function scale(value,focus){
+  const x=(viewport.scrollLeft+viewport.clientWidth/2)/canvas.offsetWidth*2048;
+  const y=(viewport.scrollTop+viewport.clientHeight/2)/canvas.offsetHeight*875;
+  zoom=Math.min(4,Math.max(1,value));canvas.style.width='';
+  const width=canvas.offsetWidth;canvas.style.width=Math.round(width*zoom)+'px';
+  center(focus?.x??x,focus?.y??y);
+}
+$('zoomIn').onclick=()=>scale(zoom*1.4,selected);$('zoomOut').onclick=()=>scale(zoom/1.4,selected);
+function clearSelection(){
+  if(selected)markers.get(selected.id)?.classList.remove('selected');
+  selected=null;lot.value='';$('visitLot').disabled=true;$('lotTitle').textContent='Selecciona una casa';
+  $('lotDesc').textContent='Explora cualquiera de las viviendas del conjunto.';
+  $('lotKicker').textContent='Tu vivienda';
+  const url=new URL(location.href);url.searchParams.delete('casa');history.replaceState(null,'',url);
+  renderFloor();
+}
+function options(){
+  const list=lots.filter(h=>!block.value||h.block===block.value);
+  lot.replaceChildren(new Option('Selecciona',''));
+  for(const h of list)lot.add(new Option(h.id,h.id));
+  $('mapStatus').textContent=list.length+' viviendas';
+  return list;
+}
+function choose(h,focus=true){
+  if(!h)return;
+  markers.get(selected?.id)?.classList.remove('selected');selected=h;
+  markers.get(h.id).classList.add('selected');
+  block.value=h.block;options();lot.value=h.id;
+  type=Number(h.area_m2)===108?'esq':'med';
+  $('lotKicker').textContent='Manzana '+h.block+' · Etapa '+h.stage;
+  $('lotTitle').textContent='Casa '+h.id;
+  $('lotDesc').textContent=(type==='esq'?'Esquinera':'Medianera')+' · '+Number(h.area_m2).toLocaleString('es-CO')+' m²';
+  $('visitLot').disabled=false;
+  if(focus)scale(Math.max(zoom,1.65),h);
+  const url=new URL(location.href);url.searchParams.set('casa',h.id);history.replaceState(null,'',url);
+  showRoom(0);
+}
+block.onchange=()=>{
+  clearSelection();const list=options();
+  if(block.value)scale(1.5,list[Math.floor(list.length/2)]);else scale(1,{x:1024,y:437});
+};
+lot.onchange=()=>lot.value?choose(lots.find(h=>h.id===lot.value)):clearSelection();
+$('resetMap').onclick=()=>{block.value='';block.onchange()};
+$('visitLot').onclick=()=>{showRoom(0);location.hash='habitar';$('habitar').scrollIntoView()};
+window.addEventListener('resize',()=>{canvas.style.width='';if(zoom>1)canvas.style.width=canvas.offsetWidth*zoom+'px'});
+fetch('./implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
+  lots=data;
+  for(const name of new Set(lots.map(h=>h.block)))block.add(new Option(name,name));
+  for(const h of lots){
+    const button=document.createElement('button'),label=document.createElement('span');
+    label.textContent=h.id;button.append(label);button.className='lot-marker';
+    button.setAttribute('aria-label','Casa '+h.id);button.tabIndex=-1;
+    button.style.setProperty('--x',h.x/2048*100+'%');button.style.setProperty('--y',h.y/875*100+'%');
+    button.style.setProperty('--w',h.block==='A'?'1.32%':'2.6%');button.style.setProperty('--h','3.25%');
+    button.onclick=()=>choose(h);markers.set(h.id,button);$('mapMarkers').append(button);
+  }
+  options();
+  const requested=new URLSearchParams(location.search).get('casa');
+  if(requested)choose(lots.find(h=>h.id===requested));
+  else viewport.scrollLeft=Math.max(0,(canvas.offsetWidth-viewport.clientWidth)/2);
+}).catch(()=>{$('mapStatus').textContent='No se pudo cargar el plano. Recarga la página.'});
+})();

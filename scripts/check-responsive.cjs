@@ -627,12 +627,38 @@ async function coldPublicSummary(browser){
   console.log('PASS public summary fail-closed HTML');
  }finally{await context.close();}
 }
+async function tour(browser,width){
+ const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+ try{
+  const page=await context.newPage(), errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(ROOT+'/assets/experiencia.html?casa=J05#habitar');
+  await page.waitForSelector('.lot-marker.selected',{state:'attached',timeout:8000});
+  assert.equal(await page.locator('.lot-marker').count(),125);
+  assert.equal(await page.locator('#lotTitle').textContent(),'Casa J05');
+  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./experience/esq-1.webp');
+  await page.locator('[data-floor="2"]').click();
+  await page.locator('.floor-pin[aria-label="Ver Baño"]').click();
+  assert.equal(await page.locator('#roomTitle').textContent(),'Baño');
+  await page.locator('#blockSelect').selectOption('J');
+  await page.locator('#lotSelect').selectOption('J04');
+  await page.locator('#visitLot').click();
+  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./experience/med-1.webp');
+  await page.locator('#amenities button').nth(4).click();
+  assert.equal(await page.locator('#amenityTitle').textContent(),'Gimnasio');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Tour fits screen '+width);
+  assert.deepEqual(errors,[]);
+  console.log('PASS interactive tour',width);
+ }finally{await context.close();}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
  try{
   await waitServer();
   browser=await chromium.launch({headless:true});
+  await tour(browser,390);
+  await tour(browser,1440);
   await coldPublicSummary(browser);
   await legacyCallbackRoutes(browser);
   for(const width of [1920,1440,1200,1100,1099,1024,900,768,540,390,320]){
