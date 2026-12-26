@@ -490,6 +490,8 @@ function renderDetail(){
  const el=ui('detailContent'),h=selectedHouse();
  renderQuickHouse();
  ui('detailNumber').textContent=h?.id??'—';
+ ui('visitHouse').classList.toggle('hidden',!h);
+ if(h)ui('visitHouse').href='./assets/experiencia.html?casa='+encodeURIComponent(h.id)+'#habitar';
  if(publicIsometric()){
    el.innerHTML=h?'<h2 class="detail-title">Casa '+escaped(h.id)+'</h2><div class="metric-box"><small>MANZANA</small><b>'+escaped(h.block)+'</b></div>':'<div class="empty-detail"><div class="empty-house">⌂</div><strong>Selecciona una vivienda</strong><p>Explora su ubicación en el conjunto.</p></div>';
    return;
