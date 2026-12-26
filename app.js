@@ -214,6 +214,9 @@ function bind(){
  ui('reserveFilterStatus').onchange=renderReservations;
  ui('reserveReload').onclick=()=>loadRemote().catch(err=>notify(err.message,true));
  ui('passwordForm').onsubmit=saveInvitedPassword;
+ ui('profileNameForm').onsubmit=saveProfileName;
+ ui('profileNameCancel').onclick=()=>ui('profileNameDialog').close();
+ ui('profileNameDialog').addEventListener('cancel',e=>{if(ui('profileNameSave').disabled)e.preventDefault()});
  document.querySelectorAll('.password-toggle').forEach(button=>{
   button.addEventListener('click',()=>{
    const input=ui(button.dataset.target);
@@ -444,7 +447,7 @@ function choose(id){
  refreshMap();
  renderDetail();
 }
-function deliveryEstimate(h){return ({1:'3,5 años',2:'3,5 – 4,5 años',3:'4,5 – 6,5 años',4:'5,5 – 6 años'})[Number(h?.stage)]||'Por definir';}
+function deliveryEstimate(h){return ({1:'3,5 años',2:'3,5 – 4,5 años',3:'4,5 – 5,5 años',4:'5,5 – 6 años'})[Number(h?.stage)]||'Por definir';}
 function deliveryDetail(h){return '<div class="metric-box" style="margin:12px 0"><small>ENTREGA ESTIMADA · ETAPA '+escaped(h.stage)+'</small><b>'+escaped(deliveryEstimate(h))+'</b></div>';}
 function renderQuickHouse(){
  const h=selectedHouse(),card=ui('quickHouseCard');
@@ -751,6 +754,7 @@ function renderUsers(){
     <small>WhatsApp: ${escaped(p.whatsapp||'Sin registrar')} · Referido: ${escaped(p.referral_name||'Sin registrar')}</small>
     <span class="user-verification">${escaped(stateName)}</span></div>
     <div class="user-controls">
+    <button type="button" class="btn btn-outline user-edit-name">Editar nombre</button>
     ${pending?'<button type="button" class="btn btn-primary user-approve">Activar como vendedor</button>':''}
     <select class="user-role" aria-label="Rol de ${escaped(p.display_name||p.email)}">
       <option value="consulta" ${p.role==='consulta'?'selected':''}>Público</option>
@@ -764,9 +768,43 @@ function renderUsers(){
   const approve=item.querySelector('.user-approve');
   if(approve)approve.onclick=()=>activateSeller(p.user_id,approve);
   item.querySelector('.user-save').onclick=()=>saveUserRole(p.user_id,item);
+  item.querySelector('.user-edit-name').onclick=()=>openProfileName(p);
   root.append(item);
  }
  renderPartnerAdmin();
+}
+let profileNameTarget=null;
+function openProfileName(profile){
+ if(!admin())return notify('Solo administración puede editar usuarios',true);
+ profileNameTarget=profile.user_id;
+ const dialog=ui('profileNameDialog'),input=ui('profileNameInput');
+ ui('profileNameEmail').textContent=profile.email||'';
+ input.value=profile.display_name||'';
+ ui('profileNameError').classList.add('hidden');
+ ui('profileNameSave').disabled=false;ui('profileNameCancel').disabled=false;
+ dialog.showModal();input.focus();input.select();
+}
+async function saveProfileName(event){
+ event.preventDefault();
+ if(!admin()||!profileNameTarget)return notify('No tienes permisos para editar usuarios',true);
+ const target=profileNameTarget,name=ui('profileNameInput').value.trim().replace(/\s+/g,' ');
+ const error=ui('profileNameError'),save=ui('profileNameSave'),cancel=ui('profileNameCancel');
+ error.classList.add('hidden');
+ if(name.length<2||name.length>100){error.textContent='Ingresa nombres y apellidos entre 2 y 100 caracteres.';error.classList.remove('hidden');return}
+ save.disabled=true;cancel.disabled=true;
+ try{
+   await verifyToken();
+   await remoteRequest('/rest/v1/rpc/allegranza_set_profile_name',{
+     method:'POST',body:JSON.stringify({p_user_id:target,p_display_name:name})
+   });
+   const user=state.users.find(p=>p.user_id===target);
+   if(user)user.display_name=name;
+   if(state.profile?.user_id===target)state.profile.display_name=name;
+   ui('profileNameDialog').close();
+   refresh();
+   notify('Nombres y apellidos actualizados');
+ }catch(err){error.textContent=err.message;error.classList.remove('hidden')}
+ finally{save.disabled=false;cancel.disabled=false}
 }
 async function activateSeller(userId,button){
  if(!admin())return notify('Solo administración puede activar vendedores',true);
