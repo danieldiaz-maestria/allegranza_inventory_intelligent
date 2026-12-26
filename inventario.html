@@ -25,7 +25,7 @@
     @media(prefers-reduced-motion:reduce){#sessionLoader .session-spinner{animation:none}}
   </style>
   <link rel="stylesheet" href="./styles.css?v=20261221-hover" />
-  <link rel="stylesheet" href="./assets/design.css?v=20261223-vector" />
+  <link rel="stylesheet" href="./assets/design.css?v=20261226-profile" />
 </head>
 <body class="public-mode available-only">
 <div id="sessionLoader">
@@ -234,6 +234,17 @@
   <select id="reservationAdvisorSelect"><option value="">Seleccionar vendedor...</option></select>
 </label>
 <label id="salePriceLabel" class="hidden">Valor de venta (COP)<input id="salePriceInput" type="number" min="1" step="1000" /></label><label>Observación (opcional)<textarea id="actionNote" rows="3" placeholder="Motivo o referencia de la operación"></textarea></label><div class="form-error hidden" id="actionError"></div><button class="btn btn-primary btn-full" id="actionConfirm">Confirmar cambio</button></div></div>
+<dialog id="profileNameDialog" class="modal profile-name-dialog" aria-labelledby="profileNameTitle">
+  <h2 id="profileNameTitle">Editar nombres y apellidos</h2>
+  <p id="profileNameEmail"></p>
+  <form id="profileNameForm">
+    <label for="profileNameInput">Nombres y apellidos
+      <input id="profileNameInput" name="display_name" type="text" autocomplete="name" minlength="2" maxlength="100" required>
+    </label>
+    <p id="profileNameError" class="form-error hidden" role="alert"></p>
+    <div class="profile-name-actions"><button id="profileNameCancel" type="button" class="btn btn-outline">Cancelar</button><button id="profileNameSave" type="submit" class="btn btn-primary">Guardar nombre</button></div>
+  </form>
+</dialog>
 <div class="modal-backdrop hidden" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
     <div class="modal"><span class="eyebrow teal">INVITACIÓN A ALLEGRANZA</span>
       <h2 id="passwordTitle">Establecer contraseña</h2><p>Para finalizar tu invitación como asesor, configura una contraseña de al menos 8 caracteres.</p>
@@ -245,6 +256,6 @@
 <script src="./assets/isometric.js?v=20261221-j05" defer></script>
   <script src="./assets/commercial.js?v=20261221-j05" defer></script>
   <script src="./assets/partners.js" defer></script>
-  <script src="./app.js?v=20261223-startup" defer></script>
+  <script src="./app.js?v=20261226-profile" defer></script>
 </body>
 </html>

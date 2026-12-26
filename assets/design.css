@@ -303,3 +303,8 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 .sidebar .brand .allegranza-logo{width:168px;max-height:94px}
 @media(max-width:600px){.project-header .project-brand .allegranza-logo{width:144px;max-height:81px}.sidebar .brand .allegranza-logo{width:158px;max-height:89px}}
 @media(max-width:380px){.project-header .project-brand .allegranza-logo{width:132px;max-height:75px}}
+
+.profile-name-dialog{width:min(440px,calc(100% - 32px));margin:auto;border:1px solid var(--line);color:var(--ink)}
+.profile-name-dialog::backdrop{background:#142319b3}
+.profile-name-dialog .profile-name-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
+.profile-name-dialog #profileNameEmail{overflow-wrap:anywhere}

@@ -50,3 +50,11 @@ console.log('Logo vectorial: SVG con trazados presente en proyecto, acceso e inv
 
 if(!html.includes('id="sessionLoader"')||!html.includes('html.session-opening #app{visibility:hidden;opacity:0;pointer-events:none}')||!html.includes('Preparando tu sesión'))throw Error('Falta transición segura de sesión');
 cp.execFileSync(process.execPath,['scripts/check-startup.cjs'],{stdio:'inherit'});
+
+for(const id of ['profileNameDialog','profileNameForm','profileNameInput','profileNameSave','profileNameCancel'])if(!html.includes('id="'+id+'"'))throw Error('Falta editor de nombres: '+id);
+if(!js.includes('allegranza_set_profile_name')||!js.includes("3:'4,5 – 5,5 años'"))throw Error('Falta edición de nombres o nueva entrega etapa 3');
+if(j.some(h=>h.stage!==1)||geometry.filter(h=>h.block==='J').some(h=>h.stage!==1))throw Error('Toda la manzana J debe pertenecer a la etapa 1');
+if(houses.some(h=>h.stage!==geometry.find(g=>g.id===h.id)?.stage))throw Error('Las etapas visuales y comerciales no coinciden');
+console.log('Edición de nombres y etapas verificadas');
+const stageTotals=[1,2,3,4].map(stage=>houses.filter(h=>h.stage===stage).length);
+if(stageTotals.join(',')!=='38,28,29,30')throw Error('Se alteró la distribución de etapas');

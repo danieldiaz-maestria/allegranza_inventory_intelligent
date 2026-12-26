@@ -36,14 +36,19 @@ function mockApi(context,role='consulta'){
    payload={id:USER_ID,email:'prueba@example.invalid',email_confirmed_at:'2026-12-01T00:00:00Z'};
   }else if(u.pathname.endsWith('/rpc/allegranza_partner_dashboard')){
    payload={team:[{name:'Vendedor de prueba',active:true,held:1,reserved:0,sold:1,reversed:0,value:435000000}],comparison:[{name:'Socio de prueba',mine:true,sold:1,value:435000000}],sales:[],monthly:[],goals:[],prices:[{list_no:0,area_m2:104.5,price_cop:435000000}],tier:0,houses:houses.map((h,i)=>({...h,enabled:i<15,status:i<15?'disponible':'pendiente',area_m2:104.5}))};
+  }else if(u.pathname.endsWith('/rpc/allegranza_set_profile_name')){
+   assert.equal(role,'admin','Only admin may request the name edit');
+   const args=route.request().postDataJSON();
+   assert.equal(args.p_user_id,USER_ID);
+   profile.display_name=args.p_display_name;payload=null;
   }else if(u.pathname.endsWith('/rpc/allegranza_partner_admin')){
    payload={assignments:[],goals:[]};
   }else if(u.pathname.includes('/rpc/allegranza_advisor_snapshot')){
-   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:1,area_m2:104.5,
+   payload=houses.map((h,i)=>({...h,block:h.id[0],stage:h.stage,area_m2:104.5,
       enabled:i<15,status:i<15?'disponible':'pendiente',reservation_count:0,
       price_cop:i<15?435000000:null}));
   }else if(u.pathname.endsWith('/allegranza_houses')){
-   payload=houses.map((h,i)=>({...h,block:h.id[0],unit_no:i+1,stage:1,
+   payload=houses.map((h,i)=>({...h,block:h.id[0],unit_no:i+1,stage:h.stage,
       area_m2:h.id==='J05'?108:104.5,list_no:i<15?0:1,additional:false,plan_marked:false,
       enabled:i<15,status:i<15?'disponible':'pendiente'}));
   }else if(u.pathname.endsWith('/allegranza_profiles')){
@@ -287,6 +292,9 @@ async function adminViewport(browser){
   await page.locator('#planOverlay .house-pin[data-house="J05"]').click();
   assert.match(await page.locator('#detailContent').textContent(),/108 m²/,'J05 corner typology');
   assert.match(await page.locator('#detailContent').textContent(),/No habilitada/,'J05 initially disabled');
+  assert.match(await page.locator('#detailContent').textContent(),/ETAPA 1/,'J05 belongs to stage 1');
+  await page.locator('#planOverlay .house-pin[data-house="D01"]').click();
+  assert.match(await page.locator('#detailContent').textContent(),/4,5 – 5,5 años/,'Updated delivery estimate for stage 3');
 
   await assertVisible(page.locator('#headerLogoutButton'),'Admin sign-out in topbar');
   await assertHidden(page.locator('#listFilterField'),'Global pricing no longer filters by assigned list');
@@ -323,6 +331,18 @@ async function adminViewport(browser){
   fs.mkdirSync('artifacts/responsive',{recursive:true});
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'artifacts/responsive/admin-900.png',fullPage:true});
+  await page.click('#menuToggle');
+  await page.locator('[data-view="usuarios"]').click();
+  await page.locator('.user-edit-name').click();
+  await assertVisible(page.locator('#profileNameDialog'),'Admin name editor opens');
+  await page.locator('#profileNameInput').fill('Nombre Apellido Actualizado');
+  await Promise.all([
+   page.waitForResponse(r=>r.url().includes('allegranza_set_profile_name')&&r.ok()),
+   page.locator('#profileNameSave').click()
+  ]);
+  await page.locator('#profileNameDialog').waitFor({state:'hidden'});
+  assert.match(await page.locator('#usersList .user-identity strong').textContent(),/Nombre Apellido Actualizado/);
+  await assertNoPageOverflow(page,900);
   assert.deepEqual(errors,[],'Admin JavaScript errors');
   console.log('PASS admin 900px: role menu, reservations and logout');
  }finally{await context.close()}
