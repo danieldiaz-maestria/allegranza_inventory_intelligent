@@ -511,7 +511,7 @@ async function projectLanding(browser,width){
   await page.goto(ROOT+'/',{waitUntil:'networkidle'});
   await assertVisible(page.locator('#projectAuth'),'Public sign-in visible in the first screen');
   assert.equal(await page.locator('#app,#mapWrap,#commercialSummary,#sidebar').count(),0,'Project landing contains no inventory component');
-  assert.ok(!requests.some(url=>/supabase\.co|\/app\.js|\/assets\/lots\.json|plano-allegranza|allegranza-implantacion|implantacion-lots/.test(url)),'Project landing must not request inventory data or map assets');
+  assert.ok(!requests.some(url=>/supabase\.co|\/app\.js|\/assets\/lots\.json/.test(url)),'Home must not load private inventory or Supabase');
   await assertNoPageOverflow(page,width);
   await page.locator('#projectAuth').click();
   await assertAccessPage(page,width);
@@ -636,14 +636,14 @@ async function tour(browser,width){
   await page.waitForSelector('.lot-marker.selected',{state:'attached',timeout:8000});
   assert.equal(await page.locator('.lot-marker').count(),125);
   assert.equal(await page.locator('#lotTitle').textContent(),'Casa J05');
-  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./experience/esq-1.webp');
+  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./assets/experience/esq-1.webp');
   await page.locator('[data-floor="2"]').click();
   await page.locator('.floor-pin[aria-label="Ver Baño"]').click();
   assert.equal(await page.locator('#roomTitle').textContent(),'Baño');
   await page.locator('#blockSelect').selectOption('J');
   await page.locator('#lotSelect').selectOption('J04');
   await page.locator('#visitLot').click();
-  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./experience/med-1.webp');
+  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./assets/experience/med-1.webp');
   await page.locator('#amenities button').nth(4).click();
   assert.equal(await page.locator('#amenityTitle').textContent(),'Gimnasio');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Tour fits screen '+width);
@@ -651,12 +651,39 @@ async function tour(browser,width){
   console.log('PASS interactive tour',width);
  }finally{await context.close();}
 }
+async function homeScroll(browser,width){
+ const mobile=width===390;
+ const context=await browser.newContext({viewport:{width,height:760},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+ try{
+  const page=await context.newPage();
+  await page.goto(ROOT+'/');
+  await page.waitForSelector('#mapMarkers button',{state:'attached'});
+  assert.equal(await page.locator('#mapMarkers button').count(),125);
+  await page.locator('#zoomIn').click();
+  await page.locator('#zoomIn').click();
+  for(const direction of [1,-1]){
+   console.log("Home scroll test",width,direction);
+   const start=await page.locator('#mapViewport').evaluate((el,d)=>{
+    el.scrollIntoView({block:'center',behavior:'instant'});
+    el.scrollTop=d>0?el.scrollHeight:0;
+    return window.scrollY;
+   },direction);
+   await sleep(120);
+   if(mobile)await fingerSwipe(page,width/2,380,0,-direction*135);
+   else{await page.mouse.move(width/2,380);await page.mouse.wheel(0,direction*220);}
+   await page.waitForFunction(({start,direction})=>(scrollY-start)*direction>25,{start,direction},{timeout:4000});
+  }
+  console.log('PASS home map scroll both edges',width);
+ }finally{await context.close()}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
  try{
   await waitServer();
   browser=await chromium.launch({headless:true});
+  await homeScroll(browser,390);
+  await homeScroll(browser,1440);
   await tour(browser,390);
   await tour(browser,1440);
   await coldPublicSummary(browser);

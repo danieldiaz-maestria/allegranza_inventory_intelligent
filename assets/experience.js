@@ -2,7 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const asset = (name, ext='webp') => './experience/'+name+'.'+ext;
+const asset = (name, ext='webp') => './assets/experience/'+name+'.'+ext;
 const pressed = (el, value) => el.setAttribute('aria-pressed',String(value));
 const flight = $('flightVideo'), range = $('orbitRange');
 let target = 0, scheduled = false;
@@ -157,6 +157,43 @@ document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
 showRoom(0);showSpace(0);
 
 const viewport=$('mapViewport'),canvas=$('mapCanvas'),block=$('blockSelect'),lot=$('lotSelect');
+
+// Consume only the part of a vertical gesture that fits inside the plan.
+// Forward the remainder immediately, including a swipe that crosses an edge.
+function panVertical(delta){
+  const before=viewport.scrollTop;
+  const limit=Math.max(0,viewport.scrollHeight-viewport.clientHeight);
+  const next=Math.min(limit,Math.max(0,before+delta));
+  viewport.scrollTop=next;
+  const rest=delta-(next-before);
+  if(rest)window.scrollBy({top:rest,behavior:'instant'});
+}
+viewport.addEventListener('wheel',event=>{
+  if(!event.cancelable || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?viewport.clientHeight:1;
+  event.preventDefault();
+  panVertical(event.deltaY*unit);
+},{passive:false});
+let gesture=null;
+viewport.addEventListener('touchstart',event=>{
+  const point=event.touches[0];
+  gesture=event.touches.length===1?{x:point.clientX,y:point.clientY,axis:null}:null;
+},{passive:true});
+viewport.addEventListener('touchmove',event=>{
+  if(!gesture || event.touches.length!==1 || !event.cancelable)return;
+  const point=event.touches[0];
+  const dx=gesture.x-point.clientX,dy=gesture.y-point.clientY;
+  if(!gesture.axis){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<4)return;
+    gesture.axis=Math.abs(dy)>Math.abs(dx)?'y':'x';
+  }
+  if(gesture.axis==='x')return;
+  event.preventDefault();
+  gesture.y=point.clientY;
+  panVertical(dy);
+},{passive:false});
+for(const name of ['touchend','touchcancel'])viewport.addEventListener(name,()=>{gesture=null},{passive:true});
+
 let lots=[],zoom=1;
 const markers=new Map();
 function center(x,y){
@@ -207,7 +244,7 @@ lot.onchange=()=>lot.value?choose(lots.find(h=>h.id===lot.value)):clearSelection
 $('resetMap').onclick=()=>{block.value='';block.onchange()};
 $('visitLot').onclick=()=>{showRoom(0);location.hash='habitar';$('habitar').scrollIntoView()};
 window.addEventListener('resize',()=>{canvas.style.width='';if(zoom>1)canvas.style.width=canvas.offsetWidth*zoom+'px'});
-fetch('./implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
+fetch('./assets/implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
   lots=data;
   for(const name of new Set(lots.map(h=>h.block)))block.add(new Option(name,name));
   for(const h of lots){
