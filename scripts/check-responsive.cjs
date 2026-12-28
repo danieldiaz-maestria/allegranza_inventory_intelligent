@@ -636,14 +636,14 @@ async function tour(browser,width){
   await page.waitForSelector('.lot-marker.selected',{state:'attached',timeout:8000});
   assert.equal(await page.locator('.lot-marker').count(),125);
   assert.equal(await page.locator('#lotTitle').textContent(),'Casa J05');
-  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./experience/esq-1.webp');
+  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./assets/experience/esq-1.webp');
   await page.locator('[data-floor="2"]').click();
   await page.locator('.floor-pin[aria-label="Ver Baño"]').click();
   assert.equal(await page.locator('#roomTitle').textContent(),'Baño');
   await page.locator('#blockSelect').selectOption('J');
   await page.locator('#lotSelect').selectOption('J04');
   await page.locator('#visitLot').click();
-  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./experience/med-1.webp');
+  assert.equal(await page.locator('#floorImage').getAttribute('src'),'./assets/experience/med-1.webp');
   await page.locator('#amenities button').nth(4).click();
   assert.equal(await page.locator('#amenityTitle').textContent(),'Gimnasio');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Tour fits screen '+width);
