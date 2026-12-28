@@ -662,6 +662,7 @@ async function homeScroll(browser,width){
   await page.locator('#zoomIn').click();
   await page.locator('#zoomIn').click();
   for(const direction of [1,-1]){
+   console.log("Home scroll test",width,direction);
    const start=await page.locator('#mapViewport').evaluate((el,d)=>{
     el.scrollIntoView({block:'center',behavior:'instant'});
     el.scrollTop=d>0?el.scrollHeight:0;

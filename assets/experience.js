@@ -157,6 +157,43 @@ document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
 showRoom(0);showSpace(0);
 
 const viewport=$('mapViewport'),canvas=$('mapCanvas'),block=$('blockSelect'),lot=$('lotSelect');
+
+// Consume only the part of a vertical gesture that fits inside the plan.
+// Forward the remainder immediately, including a swipe that crosses an edge.
+function panVertical(delta){
+  const before=viewport.scrollTop;
+  const limit=Math.max(0,viewport.scrollHeight-viewport.clientHeight);
+  const next=Math.min(limit,Math.max(0,before+delta));
+  viewport.scrollTop=next;
+  const rest=delta-(next-before);
+  if(rest)window.scrollBy({top:rest,behavior:'instant'});
+}
+viewport.addEventListener('wheel',event=>{
+  if(!event.cancelable || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?viewport.clientHeight:1;
+  event.preventDefault();
+  panVertical(event.deltaY*unit);
+},{passive:false});
+let gesture=null;
+viewport.addEventListener('touchstart',event=>{
+  const point=event.touches[0];
+  gesture=event.touches.length===1?{x:point.clientX,y:point.clientY,axis:null}:null;
+},{passive:true});
+viewport.addEventListener('touchmove',event=>{
+  if(!gesture || event.touches.length!==1 || !event.cancelable)return;
+  const point=event.touches[0];
+  const dx=gesture.x-point.clientX,dy=gesture.y-point.clientY;
+  if(!gesture.axis){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<4)return;
+    gesture.axis=Math.abs(dy)>Math.abs(dx)?'y':'x';
+  }
+  if(gesture.axis==='x')return;
+  event.preventDefault();
+  gesture.y=point.clientY;
+  panVertical(dy);
+},{passive:false});
+for(const name of ['touchend','touchcancel'])viewport.addEventListener(name,()=>{gesture=null},{passive:true});
+
 let lots=[],zoom=1;
 const markers=new Map();
 function center(x,y){
