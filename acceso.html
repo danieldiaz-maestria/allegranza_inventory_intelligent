@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-CO">
+<html data-site="pending" lang="es-CO">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,9 +10,23 @@
   <link rel="stylesheet" href="./assets/design.css?v=20261223-vector">
   <link rel="stylesheet" href="./assets/access.css?v=20261216-split">
   <script src="./assets/auth-client.js?v=20261216-split" defer></script>
-  <script src="./assets/access.js?v=20261223-startup" defer></script>
+<style>
+html[data-site] {background:#19271f}
+html[data-site="pending"] body,html[data-site="blocked"] body>:not(#maintenanceScreen),html:not([data-site="blocked"]) #maintenanceScreen,#siteControl[hidden],.access-register[hidden]{display:none!important}
+html[data-site="blocked"] body{display:block!important;margin:0!important;overflow:auto!important}
+#maintenanceScreen{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;padding:24px;text-align:center;color:#fffaf1;background:linear-gradient(#10261ccc,#101e16de),url('./assets/project/fachadas-ocaso.webp') center/cover;font:16px/1.6 system-ui}
+#maintenanceScreen img{width:200px;margin:auto}
+#maintenanceScreen h1{font:normal clamp(36px,6vw,80px)/1.1 Georgia,serif;margin:24px 0}
+#maintenanceScreen a,#maintenanceScreen button{display:inline-block;font:14px system-ui;color:#edd7a9;background:none;border:0;cursor:pointer;text-decoration:underline;margin:24px 12px}
+#siteControl{padding:20px;margin-bottom:20px}
+#siteControl label{display:flex;align-items:center;gap:12px;font-weight:600}
+#siteControl input{width:20px;height:20px;accent-color:#216650}
+</style>
+<script defer src="./assets/site-control.js?v=1"></script>
+  <script src="./assets/access.js?v=maintenance" defer></script>
 </head>
 <body class="access-page">
+<section id="maintenanceScreen"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza"><h1 id="maintenanceTitle">Sitio en mantenimiento</h1><p id="maintenanceText">Estamos trabajando en Allegranza. Volveremos pronto.</p><a href="./acceso.html?interno=1">Acceso interno</a><button id="siteRetry" type="button">Reintentar</button></div></section>
   <main class="access-layout">
     <aside class="access-visual" aria-label="Allegranza, proyecto residencial">
       <img class="access-photo" src="./assets/project/fachadas-ocaso.webp" alt="Perspectiva arquitectónica de Allegranza" width="1365" height="768" fetchpriority="high">
