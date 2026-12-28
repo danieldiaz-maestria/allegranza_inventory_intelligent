@@ -20,13 +20,17 @@ async function waitServer(){
  }
  throw Error('The local test server did not start');
 }
-function mockApi(context,role='consulta'){
+function mockApi(context,role='consulta',site={maintenance:false,superadmin:false}){
  const profile={user_id:USER_ID,role,active:role!=='consulta',
   display_name:'Usuario de prueba',email:'prueba@example.invalid',email_verified:true};
  return context.route('https://kbnxwuznzjeaeocinfeb.supabase.co/**', async route=>{
   const u=new URL(route.request().url());
   let payload=[];
-  if(u.pathname.endsWith('/rpc/allegranza_public_snapshot')){
+  if(u.pathname.endsWith('/rpc/allegranza_site_status'))payload=site;
+  else if(u.pathname.endsWith('/rpc/allegranza_set_maintenance')){
+   assert.ok(site.superadmin);
+   payload=site.maintenance=route.request().postDataJSON().p_enabled;
+  }else if(u.pathname.endsWith('/rpc/allegranza_public_snapshot')){
    payload=houses.map((h,i)=>({id:h.id,status:(i<15||h.id==='A40')?'disponible':'no_habilitada'}));
   }else if(u.pathname.includes('/auth/v1/token')){
    payload=session;
@@ -511,7 +515,7 @@ async function projectLanding(browser,width){
   await page.goto(ROOT+'/',{waitUntil:'networkidle'});
   await assertVisible(page.locator('#projectAuth'),'Public sign-in visible in the first screen');
   assert.equal(await page.locator('#app,#mapWrap,#commercialSummary,#sidebar').count(),0,'Project landing contains no inventory component');
-  assert.ok(!requests.some(url=>/supabase\.co|\/app\.js|\/assets\/lots\.json/.test(url)),'Home must not load private inventory or Supabase');
+  assert.ok(!requests.some(url=>!url.endsWith('/rpc/allegranza_site_status')&&/supabase\.co|\/app\.js|\/assets\/lots\.json/.test(url)),'Home must not load private inventory or unrelated Supabase data');
   await assertNoPageOverflow(page,width);
   await page.locator('#projectAuth').click();
   await assertAccessPage(page,width);
@@ -629,6 +633,7 @@ async function coldPublicSummary(browser){
 }
 async function tour(browser,width){
  const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+ await mockApi(context);
  try{
   const page=await context.newPage(), errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -654,6 +659,7 @@ async function tour(browser,width){
 async function homeScroll(browser,width){
  const mobile=width===390;
  const context=await browser.newContext({viewport:{width,height:760},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+ await mockApi(context);
  try{
   const page=await context.newPage();
   await page.goto(ROOT+'/');
@@ -676,12 +682,42 @@ async function homeScroll(browser,width){
   console.log('PASS home map scroll both edges',width);
  }finally{await context.close()}
 }
+async function maintenanceScreen(browser){
+ const context=await browser.newContext({viewport:{width:1200,height:800}});
+ const site={maintenance:true,superadmin:false};
+ await mockApi(context,'admin',site);
+ const page=await context.newPage();
+ try{
+  for(const path of ['/','/inventario.html','/acceso.html','/assets/experiencia.html?casa=J05']){
+   await page.goto(ROOT+path);
+   await page.locator('#maintenanceScreen').waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.locator('#projectHome:visible,#app:visible,#authForm:visible').count(),0);
+  }
+  await page.locator('#maintenanceScreen a').click();
+  await page.locator('#authForm').waitFor({state:'visible'});
+  assert.equal(await page.locator('#authSwitch').isVisible(),false);
+  await page.evaluate(value=>localStorage.setItem('allegranza_public_session_v1',JSON.stringify(value)),session);
+  await page.goto(INVENTORY);
+  await page.locator('#maintenanceScreen').waitFor({state:'visible'});
+  site.superadmin=true;
+  await page.reload();
+  await page.locator('[data-view="usuarios"]').click();
+  await page.locator('#siteToggle').uncheck();
+  await page.waitForFunction(()=>document.querySelector('#siteState').textContent.includes('abierto'));
+  assert.equal(site.maintenance,false);
+  await page.locator('#siteToggle').check();
+  await page.waitForFunction(()=>document.querySelector('#siteState').textContent.includes('Solo tú'));
+  assert.equal(site.maintenance,true);
+  console.log('PASS maintenance access and superadmin switch');
+ }finally{await context.close()}
+}
 async function main(){
  const server=spawn('python3',['-m','http.server',String(PORT),'--bind','127.0.0.1'],{stdio:'ignore'});
  let browser;
  try{
   await waitServer();
   browser=await chromium.launch({headless:true});
+  await maintenanceScreen(browser);
   await homeScroll(browser,390);
   await homeScroll(browser,1440);
   await tour(browser,390);

@@ -33,6 +33,7 @@
   let redirecting=false;
   submit.disabled=true;switcher.disabled=true;submit.textContent=signup?'Creando cuenta…':'Ingresando…';
   try{
+   if(signup && document.querySelector('.access-register').hidden)throw Error('Registro en mantenimiento');
    if(signup){
     const phone=ui('authWhatsapp').value.trim().replace(/[\s()-]/g,'');
     if(!/^\+?[0-9]{7,15}$/.test(phone))throw Error('Ingresa un número de WhatsApp válido');

@@ -113,6 +113,7 @@ function ensureMapGeometry(){
  return mapGeometryPromise;
 }
 async function init(){
+ if(!await window.AllegranzaSite.ready)return;
  const app=ui('app'),opening=document.documentElement.classList.contains('session-opening');
  if(opening){app.inert=true;app.setAttribute('aria-busy','true')}
  try{
@@ -941,7 +942,7 @@ function setSessionUI(){
  ui('logoutButton').classList.toggle('hidden',!logged);
  ui('headerAuthButton').classList.toggle('hidden',logged);
  ui('headerLogoutButton').classList.toggle('hidden',!logged);
- ui('rolePill').textContent=publicMode?(logged?'Cuenta pública · pendiente de aprobación':'Acceso público'):'Rol: '+(admin()?'Administrador':partner()?'Socio':'Vendedor');
+ ui('rolePill').textContent=publicMode?(logged?'Cuenta pública · pendiente de aprobación':'Acceso público'):'Rol: '+(admin()?(window.AllegranzaSite.superadmin?'Superadministrador':'Administrador'):partner()?'Socio':'Vendedor');
  ui('connectionLabel').textContent=publicMode?(state.publicLoaded?'Estados públicos actualizados':'Consultando estados públicos'):(state.remote?'Datos comerciales sincronizados':'Conectando');
  ui('demoBanner').classList.toggle('hidden',!publicMode);
  syncMapPresentation();

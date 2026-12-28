@@ -1,5 +1,6 @@
 'use strict';
-(() => {
+(async () => {
+if(!await window.AllegranzaSite.ready)return;
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const asset = (name, ext='webp') => './assets/experience/'+name+'.'+ext;

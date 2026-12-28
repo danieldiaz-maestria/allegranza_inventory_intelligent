@@ -15,7 +15,7 @@ async function check(role,{rejectUser=false}={}){
  const ctx={
   state,keyName:'test-key',URLSearchParams,Date,Map,Promise,console,
   document:{documentElement:{classList:{contains:c=>classes.has(c),remove:c=>classes.delete(c)}}},
-  window:{location:{hash:'',pathname:'/inventario.html',search:''},history:{replaceState(){}}},
+  window:{AllegranzaSite:{ready:Promise.resolve(true)},location:{hash:'',pathname:'/inventario.html',search:''},history:{replaceState(){}}},
   localStorage:{getItem:()=>saved,setItem:(k,v)=>{saved=v},removeItem:()=>{saved=null}},
   fetch:async()=>{geometryRequests++;return {ok:true,json:async()=>[{id:'J05',x:20,y:30}]}},
   AllegranzaAuth:{request:async(path,options,token)=>{
