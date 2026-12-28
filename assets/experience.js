@@ -2,7 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const asset = (name, ext='webp') => './experience/'+name+'.'+ext;
+const asset = (name, ext='webp') => './assets/experience/'+name+'.'+ext;
 const pressed = (el, value) => el.setAttribute('aria-pressed',String(value));
 const flight = $('flightVideo'), range = $('orbitRange');
 let target = 0, scheduled = false;
@@ -207,7 +207,7 @@ lot.onchange=()=>lot.value?choose(lots.find(h=>h.id===lot.value)):clearSelection
 $('resetMap').onclick=()=>{block.value='';block.onchange()};
 $('visitLot').onclick=()=>{showRoom(0);location.hash='habitar';$('habitar').scrollIntoView()};
 window.addEventListener('resize',()=>{canvas.style.width='';if(zoom>1)canvas.style.width=canvas.offsetWidth*zoom+'px'});
-fetch('./implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
+fetch('./assets/implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
   lots=data;
   for(const name of new Set(lots.map(h=>h.block)))block.add(new Option(name,name));
   for(const h of lots){
