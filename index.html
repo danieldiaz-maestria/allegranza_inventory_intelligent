@@ -5,8 +5,8 @@
 <meta name="theme-color" content="#171e18"><meta name="description" content="Recorre Allegranza: una experiencia cinematográfica por las viviendas, zonas comunes y plano del conjunto residencial en Popayán.">
 <script>(()=>{const forward=()=>{const fragment=new URLSearchParams(location.hash.slice(1));if(fragment.has("access_token")||fragment.has("error"))location.replace("./inventario.html"+location.search+location.hash);else if(location.hash==="#app")location.replace("./inventario.html");};forward();window.addEventListener("hashchange",forward);})();</script>
 <title>Allegranza · Experiencia inmersiva</title>
-<link rel="stylesheet" href="./assets/experience.css?v=home2">
-<link rel="preload" href="./assets/experience/orbit.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="./assets/experience.css?v=cinema1">
+
 <style>
 html[data-site] {background:#19271f}
 html[data-site="pending"] body,html[data-site="blocked"] body>:not(#maintenanceScreen),html:not([data-site="blocked"]) #maintenanceScreen,#siteControl[hidden],.access-register[hidden]{display:none!important}
@@ -20,7 +20,7 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
 #siteControl input{width:20px;height:20px;accent-color:#216650}
 </style>
 <script defer src="./assets/auth-client.js?v=20261216-split"></script><script defer src="./assets/site-control.js?v=1"></script>
-<script src="./assets/experience.js?v=flight3" defer></script>
+<script src="./assets/experience.js?v=cinema1" defer></script>
 </head>
 <body>
 <section id="maintenanceScreen"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza"><h1 id="maintenanceTitle">Sitio en mantenimiento</h1><p id="maintenanceText">Estamos trabajando en Allegranza. Volveremos pronto.</p><a href="./acceso.html?interno=1">Acceso interno</a><button id="siteRetry" type="button">Reintentar</button></div></section>
@@ -34,23 +34,22 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
 <section class="flight" id="descubrir" aria-label="Recorrido aéreo">
   <div class="flight-stage">
     <div class="flight-visual">
-      <img id="flightPoster" src="./assets/experience/orbit.webp" alt="Vista aérea ilustrativa del conjunto Allegranza" width="1200" height="896" fetchpriority="high">
-      <video id="flightVideo" muted playsinline preload="none" aria-hidden="true" data-src="./assets/experience/orbit.mp4" poster="./assets/experience/orbit.webp"></video>
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" srcset="./assets/experience/flight-portrait.webp">
+        <img id="flightPoster" src="./assets/experience/flight-wide.webp" alt="Vista aérea ilustrativa del conjunto Allegranza" width="1110" height="828" fetchpriority="high">
+      </picture>
+      <video id="flightVideo" muted playsinline preload="none" aria-hidden="true"></video>
     </div>
     <div class="flight-shade"></div>
     <div class="flight-copy" id="flightCopy">
       <p class="kicker"><span></span> POPAYÁN · COLOMBIA</p>
       <h1>Un lugar para<br><em>hacerlo tuyo.</em></h1>
       <p class="intro">Descubre Allegranza desde el aire, recorre sus viviendas y vive sus espacios.</p>
-      <div class="hero-actions"><a class="button primary" href="#explorar">Explorar el conjunto <span aria-hidden="true">↗</span></a><a class="button outline" href="./inventario.html">Ver inventario ↗</a></div>
+      <div class="hero-actions"><a class="button primary" href="#explorar" data-model>Explorar en 3D <span aria-hidden="true">↗</span></a><a class="button outline" href="./inventario.html">Ver inventario ↗</a></div>
     </div>
     <div class="flight-bottom">
-      <div class="orbit-control">
-        <div class="control-label"><label for="orbitRange">Controla el recorrido aéreo</label><output id="orbitPercent">0%</output></div>
-        <input type="range" id="orbitRange" min="0" max="1000" value="0" aria-label="Posición de la cámara en el video aéreo">
-        <small id="orbitHint">Desliza la página o utiliza el control.</small>
-      </div>
-      <a href="#explorar" class="scroll-next">CONTINUAR <span aria-hidden="true">↓</span></a>
+      <a class="flight-prompt" href="#llegar"><span aria-hidden="true"></span> Desliza para recorrer</a>
+      <a href="#explorar" class="scroll-next" aria-label="Ir al plano">VER PLANO <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 </section>
@@ -64,10 +63,20 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
 </section>
 <section class="masterplan section" id="explorar">
   <div class="section-header"><div><p class="kicker"><span></span> IMPLANTACIÓN DEL PROYECTO</p><h2>Encuentra<br><em>tu lugar.</em></h2></div><p>Recorre las manzanas y selecciona una vivienda para conocer su tipología.</p></div>
+  <div class="mode-row">
+    <button id="flatMode" aria-pressed="true">Plano</button>
+    <button id="modelMode" aria-pressed="false">Maqueta 3D</button>
+    <span role="status" id="modelStatus"></span>
+  </div>
   <div class="map-shell">
     <div class="map-top">
       <div class="map-filter"><label for="blockSelect">Manzana</label><select id="blockSelect"><option value="">Todas</option></select><label for="lotSelect">Vivienda</label><select id="lotSelect"><option value="">Selecciona</option></select></div>
       <div class="map-controls"><button id="zoomOut" aria-label="Alejar plano">−</button><button id="zoomIn" aria-label="Acercar plano">+</button><button id="resetMap" aria-label="Restablecer vista" title="Restablecer vista">⌂</button></div>
+    </div>
+    <div hidden id="modelView">
+      <canvas id="town" aria-label="Maqueta conceptual del conjunto. Usa los selectores para elegir una casa."></canvas>
+      <div id="tags"></div>
+      <div class="turn"><button aria-label="Girar a la izquierda" id="leftTurn">↶</button><button aria-label="Girar a la derecha" id="rightTurn">↷</button></div>
     </div>
     <div class="map-viewport" id="mapViewport" tabindex="0" aria-label="Plano desplazable del conjunto">
       <div class="map-canvas" id="mapCanvas">
@@ -75,7 +84,7 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
         <div class="map-markers" id="mapMarkers"></div>
       </div>
     </div>
-    <div class="map-bottom"><span id="mapStatus" role="status">Cargando plano…</span><span>Desplaza para explorar · toca una vivienda</span></div>
+    <div class="map-bottom"><span id="mapStatus" role="status">Cargando plano…</span><span id="mapHelp">Desplaza para explorar · toca una vivienda</span></div>
   </div>
   <div class="lot-info" id="lotInfo">
     <div><p class="kicker" id="lotKicker">TU VIVIENDA</p><h3 id="lotTitle">Selecciona una casa</h3><p id="lotDesc">Explora cualquiera de las viviendas del conjunto.</p></div>
