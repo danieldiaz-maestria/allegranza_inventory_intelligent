@@ -16,3 +16,4 @@ jobs:
           node scripts/check-ui.cjs
           node scripts/check-isometric.cjs
           node scripts/check-commercial.cjs
+          node scripts/check-recorrido.cjs

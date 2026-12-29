@@ -38,6 +38,7 @@ La protección se aplica desde Supabase; la vista pública utiliza `allegranza_p
 ## Estructura
 
 - `index.html`, `styles.css`, `app.js`: aplicación web.
+- `recorrido.html`, `assets/recorrido/`: recorrido 3D del conjunto y las viviendas. En `casas.json`, `tipo` elige el modelo de cada casa (1 medianera, 2 esquinera) y `m` es su posición.
 - `assets/`: plano real limpio y coordenadas del mapa.
 - `.github/workflows/pages.yml`: publicación automática por GitHub Pages.
 - `.github/workflows/validate.yml` y `scripts/check-ui.cjs`: comprobación de sintaxis y estructura.
