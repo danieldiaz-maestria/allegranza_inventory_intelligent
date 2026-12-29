@@ -15,7 +15,6 @@ for(const c of casas){
 }
 assert.equal(casas.filter(c=>c.tipo===2).length,40);
 const js=fs.readFileSync(dir+'recorrido.js','utf8'),html=fs.readFileSync('recorrido.html','utf8');
-for(const [,ruta,peso] of js.matchAll(/'\.\/(assets\/recorrido\/m\/\w+\.glb)':(\d+)/g))assert.equal(fs.statSync(ruta).size,Number(peso),'Peso desactualizado: '+ruta);
 for(const n of ['conjunto','lod1','lod2','casa1','casa2'])assert.equal(fs.readFileSync(dir+'m/'+n+'.glb').toString('latin1',0,4),'glTF');
 assert.ok(js.includes('AllegranzaSite.ready')&&html.includes('id="maintenanceScreen"')&&html.includes('site-control.js'),'El recorrido debe respetar el modo de mantenimiento');
 assert.ok(!Object.keys(casas[0]).some(k=>/price|precio|status|estado/.test(k)),'El recorrido no debe incluir datos comerciales');

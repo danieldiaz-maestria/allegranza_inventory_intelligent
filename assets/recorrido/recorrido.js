@@ -29,20 +29,10 @@ const v=(...a)=>new T.Vector3(...a);
 const mundo=(c,x,y,z)=>v(x,y,z).applyMatrix4(c.M);
 
 // ---------- carga ----------
-const pesos={'./assets/recorrido/m/conjunto.glb':14301548,'./assets/recorrido/m/lod1.glb':280436,'./assets/recorrido/m/lod2.glb':332096},bajado={};
-function avance(url,n){
-  bajado[url]=n;let t=0,b=0;for(const k in pesos){t+=pesos[k];b+=Math.min(bajado[k]||0,pesos[k])}
-  $('avance').style.width=100*b/t+'%';$('cargaTexto').textContent=`Cargando el conjunto: ${(b/1e6).toFixed(1)} de ${(t/1e6).toFixed(1)} MB`;
-}
-async function bytes(url,cb){
-  const r=await fetch(url);if(!r.ok)throw Error(url+' '+r.status);
-  if(!r.body)return r.arrayBuffer();
-  const lector=r.body.getReader(),p=[];let n=0;
-  for(;;){const{done,value}=await lector.read();if(done)break;p.push(value);n+=value.length;cb?.(n)}
-  const u=new Uint8Array(n);let o=0;for(const x of p){u.set(x,o);o+=x.length}return u.buffer;
-}
-async function modelo(url,cb){
-  const g=await new GLTFLoader().parseAsync(await bytes(url,cb),'./');
+function fallo(texto){$('carga').classList.remove('fuera');$('carga').hidden=false;$('carga').classList.add('fallo');$('cargaTexto').textContent=texto}
+async function bytes(url){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r.status);return r.arrayBuffer()}
+async function modelo(url){
+  const g=await new GLTFLoader().parseAsync(await bytes(url),'./');
   g.scene.traverse(o=>{if(!o.isMesh)return;
     o.castShadow=o.receiveShadow=true;const m=o.material;
     if(m.map)m.map.anisotropy=4;
@@ -159,9 +149,9 @@ const PUNTOS={
 function mostrarLod(c,si){const cero=new T.Matrix4().makeScale(0,0,0);for(const[im,i,m]of c.copias){im.setMatrixAt(i,si?m:cero);im.instanceMatrix.needsUpdate=true}}
 function quitarDetalle(){barrio.visible=true;if(!detalle)return;S.remove(detalle);mostrarLod(detalle.userData.casa,true);detalle=null}
 async function entrar(){
-  const c=elegida,b=$('entrar');b.disabled=true;
+  const c=elegida,b=$('entrar');b.disabled=true;b.innerHTML='<i class="giro" aria-hidden="true"></i>Abriendo la casa';
   try{
-    listos[c.tipo]||=modelo(`./assets/recorrido/m/casa${c.tipo}.glb`,n=>{b.textContent=`Abriendo la casa, ${(n/1e6).toFixed(1)} MB`}).catch(e=>{listos[c.tipo]=null;throw e});
+    listos[c.tipo]||=modelo(`./assets/recorrido/m/casa${c.tipo}.glb`).catch(e=>{listos[c.tipo]=null;throw e});
     const g=await listos[c.tipo];if(elegida!==c)return;
     detalle=new T.Group();detalle.add(g);detalle.matrixAutoUpdate=false;detalle.matrix.copy(c.M);detalle.userData.casa=c;S.add(detalle);detalle.updateMatrixWorld(true);
     mostrarLod(c,false);marcar(null);$('dTitulo').textContent='Casa '+c.id;vista('caminar');
@@ -253,9 +243,9 @@ function cuadro(ahora){
   andar(dt);
   if(pedir){pedir=false;R.render(S,cam);if(modo==='casa')rotular()}
 }
-lienzo.addEventListener('webglcontextlost',e=>{e.preventDefault();$('carga').classList.remove('fuera');$('cargaTexto').textContent='La vista 3D se interrumpió. Recarga la página para continuar.'});
+lienzo.addEventListener('webglcontextlost',e=>{e.preventDefault();fallo('La vista 3D se interrumpió. Recarga la página para continuar.')});
 if(await window.AllegranzaSite.ready)try{
-  const [datos,conj,l1,l2]=await Promise.all([fetch('./assets/recorrido/casas.json').then(r=>r.json()),...Object.keys(pesos).map(u=>modelo(u,n=>avance(u,n)))]);
+  const [datos,conj,l1,l2]=await Promise.all([fetch('./assets/recorrido/casas.json').then(r=>r.json()),...['conjunto','lod1','lod2'].map(n=>modelo(`./assets/recorrido/m/${n}.glb`))]);
   casas=datos;for(const c of casas){c.M=new T.Matrix4().fromArray(c.m);c.inv=c.M.clone().invert();porId.set(c.id,c)}
   lod[1]=l1;lod[2]=l2;S.add(conj);sembrar();
   const piso=new T.Mesh(new T.CircleGeometry(1500,48).rotateX(-Math.PI/2),prado);
@@ -265,4 +255,4 @@ if(await window.AllegranzaSite.ready)try{
   orb.minDistance=25;orb.maxDistance=430;ver('vConjunto');luz();requestAnimationFrame(cuadro);
   general(4);$('carga').classList.add('fuera');setTimeout(()=>$('carga').hidden=true,900);
   self.recorrido={S,cam,orb,R,casas,porId,elegir,entrar,vista,irA,PUNTOS,get modo(){return modo},get suelo(){return suelo},get quieto(){return !vuelo},get detalle(){return detalle}};
-}catch(e){console.error(e);$('cargaTexto').textContent='No se pudo cargar el recorrido. Recarga la página o prueba en otro navegador.'}
+}catch(e){console.error(e);fallo('No se pudo cargar el recorrido. Recarga la página o prueba en otro navegador.')}

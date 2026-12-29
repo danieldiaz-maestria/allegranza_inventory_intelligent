@@ -2,7 +2,7 @@
 <html data-site="pending" lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Allegranza · Recorrido 3D</title>
 <meta name="theme-color" content="#171e18"><meta name="description" content="Recorre Allegranza en 3D: vuela sobre el conjunto, elige una de las 125 casas y camina por sus dos pisos.">
-<link rel="stylesheet" href="./assets/recorrido/recorrido.css">
+<link rel="stylesheet" href="./assets/recorrido/recorrido.css?v=2">
 <script type="importmap">{"imports":{"three":"./assets/recorrido/lib/three.module.min.js"}}</script>
 <style>
 html[data-site] {background:#19271f}
@@ -22,7 +22,7 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
 <canvas id="lienzo" aria-label="Vista 3D del conjunto. Usa los selectores para elegir una casa."></canvas>
 <div id="etiqueta" hidden></div>
 <header><a href="./index.html" aria-label="Allegranza, volver al inicio"><img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza" width="491" height="276"></a><div class="luz" role="group" aria-label="Luz"><button id="dia" aria-pressed="true">Día</button><button id="tarde" aria-pressed="false">Atardecer</button></div></header>
-<section id="carga"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="" width="491" height="276"><h1>Recorre Allegranza</h1><div class="barra"><i id="avance"></i></div><p id="cargaTexto" role="status">Preparando el conjunto…</p></div></section>
+<section id="carga"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="" width="491" height="276"><h1>Recorre Allegranza</h1><i class="giro" aria-hidden="true"></i><p id="cargaTexto" role="status">Cargando el conjunto…</p></div></section>
 <main id="panel" hidden>
   <div id="vConjunto">
     <h1>Elige una casa</h1><p>Toca una casa o búscala por su número.</p>
@@ -40,5 +40,5 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
     <p id="ayuda"></p>
   </div>
 </main>
-<script type="module" src="./assets/recorrido/recorrido.js"></script>
+<script type="module" src="./assets/recorrido/recorrido.js?v=2"></script>
 </body></html>
