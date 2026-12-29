@@ -107,51 +107,7 @@ function renderFloor(){
     $('floorPins').append(b);
   }
 }
-let house,houseOpen=false,level=0,request=0;
-function photos(message=''){
-  request++;
-  houseOpen=false;
-  $('houseScene').hidden=true;
-  $('roomShell').hidden=false;
-  $('houseStatus').textContent=message;
-  pressed($('photosMode'),true);pressed($('houseMode'),false);
-}
-function unavailable(){
-  photos('El modelo 3D no está disponible. Puedes explorar las imágenes.');
-  $('houseMode').disabled=true;
-  $('houseMode').title='Se necesita WebGL para abrir el modelo.';
-}
-async function openHouse(next){
-  const token=++request;
-  $('houseStatus').textContent='Preparando casa…';
-  try{
-    const module=await import('./house.js');
-    if(token!==request)return;
-    $('roomVideo').pause();
-    $('roomShell').hidden=true;
-    $('houseScene').hidden=false;
-    house ||= module.createHouse($('houseCanvas'),$('housePins'),reduce,
-      index=>showRoom(index,true),unavailable);
-    houseOpen=true;level=next;floor=level||1;
-    renderFloor();
-    pressed($('photosMode'),false);pressed($('houseMode'),true);
-    document.querySelectorAll('[data-level]').forEach(b=>pressed(b,+b.dataset.level===level));
-    $('houseStatus').textContent=$('roomContext').textContent+' · Modelo conceptual';
-    house.show(type,level,rooms);
-    if(!reduce.matches)$('houseCanvas').animate([{opacity:.35},{opacity:1}],{duration:320});
-  }catch(error){if(token===request)unavailable()}
-}
-$('photosMode').onclick=()=>showRoom(houseOpen?[0,1,5][level]:room,true);
-$('houseMode').onclick=()=>openHouse(room===0?0:floor);
-document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>openHouse(+b.dataset.level));
-$('houseLeft').onclick=()=>house.turn(-1);
-$('houseRight').onclick=()=>house.turn(1);
-$('houseIn').onclick=()=>house.zoom(1.18);
-$('houseOut').onclick=()=>house.zoom(1/1.18);
-$('houseReset').onclick=()=>house.reset();
-$('houseTop').onclick=()=>house.tilt();
 function showRoom(index,keepFloor=false){
-  photos($('houseMode').disabled?'Vista 3D no disponible en este dispositivo.':'');
   room=(index+rooms.length)%rooms.length;
   const [name,day,dusk,level,category,desc,clip]=rooms[room];
   if(!keepFloor)floor=level;
@@ -172,9 +128,9 @@ thumbnails('rooms',rooms,showRoom);thumbnails('amenities',spaces,showSpace);
 $('roomNext').onclick=()=>showRoom(room+1);$('roomPrev').onclick=()=>showRoom(room-1);
 $('day').onclick=()=>{evening=false;showRoom(room,true)};
 $('dusk').onclick=()=>{evening=true;showRoom(room,true)};
-document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>houseOpen?openHouse(+b.dataset.floor):showRoom(+b.dataset.floor===2?5:1));
+document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>showRoom(+b.dataset.floor===2?5:1));
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
-  if(type!==b.dataset.type){clearSelection();type=b.dataset.type;if(houseOpen)openHouse(level);else showRoom(room,true)}
+  if(type!==b.dataset.type){clearSelection();type=b.dataset.type;showRoom(room,true)}
 });
 showRoom(0);showSpace(0);
 
@@ -302,7 +258,7 @@ block.onchange=()=>{
 };
 lot.onchange=()=>lot.value?choose(lots.find(h=>h.id===lot.value)):clearSelection();
 $('resetMap').onclick=()=>{block.value='';block.onchange()};
-$('visitLot').onclick=()=>{showRoom(0);if(!$('houseMode').disabled)openHouse(0);location.hash='habitar';$('habitar').scrollIntoView()};
+$('visitLot').onclick=()=>{showRoom(0);location.hash='habitar';$('habitar').scrollIntoView()};
 window.addEventListener('resize',()=>{canvas.style.width='';if(zoom>1)canvas.style.width=canvas.offsetWidth*zoom+'px'});
 fetch('./assets/implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
   lots=data;
