@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#171e18"><meta name="description" content="Recorre Allegranza: una experiencia cinematográfica por las viviendas, zonas comunes y plano del conjunto residencial en Popayán.">
 <script>(()=>{const forward=()=>{const fragment=new URLSearchParams(location.hash.slice(1));if(fragment.has("access_token")||fragment.has("error"))location.replace("./inventario.html"+location.search+location.hash);else if(location.hash==="#app")location.replace("./inventario.html");};forward();window.addEventListener("hashchange",forward);})();</script>
 <title>Allegranza · Experiencia inmersiva</title>
-<link rel="stylesheet" href="./assets/experience.css?v=cover2">
+<link rel="stylesheet" href="./assets/experience.css?v=homes3">
 
 <style>
 html[data-site] {background:#19271f}
@@ -20,7 +20,7 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
 #siteControl input{width:20px;height:20px;accent-color:#216650}
 </style>
 <script defer src="./assets/auth-client.js?v=20261216-split"></script><script defer src="./assets/site-control.js?v=1"></script>
-<script src="./assets/experience.js?v=cover2" defer></script>
+<script src="./assets/experience.js?v=homes3" defer></script>
 </head>
 <body>
 <section id="maintenanceScreen"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza"><h1 id="maintenanceTitle">Sitio en mantenimiento</h1><p id="maintenanceText">Estamos trabajando en Allegranza. Volveremos pronto.</p><a href="./acceso.html?interno=1">Acceso interno</a><button id="siteRetry" type="button">Reintentar</button></div></section>
@@ -92,7 +92,32 @@ html[data-site="blocked"] body{display:block!important;margin:0!important;overfl
 </section>
 <section class="residence section" id="habitar">
   <div class="section-header"><div><p class="kicker"><span></span> LAS VIVIENDAS</p><h2>Espacios para<br><em>habitar.</em></h2></div><div class="typology"><button type="button" data-type="med" aria-pressed="true">Medianera <span>104,5 m²</span></button><button type="button" data-type="esq" aria-pressed="false">Esquinera <span>108 m²</span></button></div></div>
+  <div class="house-modes" aria-label="Vista de vivienda">
+    <button id="photosMode" aria-pressed="true">Imágenes</button>
+    <button id="houseMode" aria-pressed="false">Casa 3D</button>
+    <span id="houseStatus" role="status"></span>
+  </div>
   <div class="residence-grid">
+    <div id="houseScene" hidden>
+      <div class="house-bar">
+        <button data-level="0">Fachada</button>
+        <button data-level="1">Piso 1</button>
+        <button data-level="2">Piso 2</button>
+      </div>
+      <div class="house-body">
+        <canvas id="houseCanvas" aria-label="Modelo conceptual de la vivienda. Arrastra para girar o usa los botones."></canvas>
+        <div id="housePins"></div>
+      </div>
+      <div class="house-tools">
+        <button id="houseLeft" aria-label="Girar vivienda a la izquierda">↶</button>
+        <button id="houseRight" aria-label="Girar vivienda a la derecha">↷</button>
+        <button id="houseOut" aria-label="Alejar vivienda">−</button>
+        <button id="houseIn" aria-label="Acercar vivienda">+</button>
+        <button id="houseTop" aria-label="Alternar vista superior">Vista superior</button>
+        <button id="houseReset" aria-label="Restablecer vista de la vivienda">⌂</button>
+      </div>
+      <p>Arrastra para girar · Toca + en la casa para ver imágenes</p>
+    </div>
     <div class="scene-shell" id="roomShell">
       <div class="scene-image">
         <img id="roomImage" src="./assets/experience/facade-evening.webp" alt="Fachada ilustrativa de las viviendas" loading="lazy">
