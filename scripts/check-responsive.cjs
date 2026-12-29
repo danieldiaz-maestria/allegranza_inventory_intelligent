@@ -505,6 +505,25 @@ async function registrationFields(browser){
  console.log('PASS signup: required registration fields, visibility and email confirmation notice');
  }finally{await context.close();}
 }
+async function accessFitsPhone(browser){
+ for(const [width,height] of [[390,664],[375,553],[360,560],[320,568],[844,390]]){
+  const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+  try{
+   await mockApi(context);
+   const page=await context.newPage();
+   await page.goto(ROOT+'/acceso.html',{waitUntil:'domcontentloaded'});
+   await assertAccessPage(page,width);
+   const fits=async name=>{
+    const box=await page.locator('#authSwitch').boundingBox();
+    const extra=await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight);
+    assert.ok(extra<=1&&box.y>=0&&box.y+box.height<=height,name+' must fit '+width+'x'+height+' without scrolling: '+extra);
+   };
+   await fits('Sign-in');
+   if(height>width){await page.locator('#authSwitch').click();await fits('Signup');}
+  }finally{await context.close();}
+ }
+ console.log('PASS access page fits the phone screen without scrolling');
+}
 async function projectLanding(browser,width){
  const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'reduce'});
  await mockApi(context);
@@ -781,6 +800,7 @@ async function main(){
   await projectLanding(browser,1440);
   await projectLanding(browser,390);
   await registrationFields(browser);
+  await accessFitsPhone(browser);
   await accessInvalidCredentials(browser);
   await accessRoleFlow(browser,'admin','Administrador');
   await accessRoleFlow(browser,'asesor','Vendedor');

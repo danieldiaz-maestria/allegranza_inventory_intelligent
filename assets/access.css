@@ -31,15 +31,64 @@
 .access-switch{background:none;color:var(--olive-deep);border:0;padding:8px 0;font:700 13px var(--ui);text-decoration:underline;text-underline-offset:4px}
 .access-card .form-error,.access-notice{margin:0 0 12px;padding:12px 14px;border-radius:3px;font-size:13px;line-height:1.55}
 .access-notice{background:#e6ede3;border:1px solid #c3d4bf;color:#304333}
+/* Phones: the whole sign-in fits in one screen. The photo takes only the height the form leaves free. */
+@media(max-width:760px),(max-height:500px){
+ .access-layout{position:relative}
+ .access-visual{padding:16px 24px}
+ .access-visual::before{background:linear-gradient(180deg,#131c17d9 0,#131c1799 90px,transparent 190px,#151e19c9 100%)}
+ .access-brand .allegranza-logo{width:auto;height:clamp(44px,10svh,84px)}
+ .access-image-caption .project-kicker{display:none}
+ .access-image-caption>p:last-child{font-size:36px;margin:0}
+ .access-content{position:static;padding:18px 24px max(12px,env(safe-area-inset-bottom))}
+ .access-back{top:16px;left:auto;right:24px;color:#fffdf8;text-shadow:0 1px 6px #131c17}
+ .access-card{margin:0 auto}
+ .access-eyebrow{margin-bottom:6px}
+ .access-card h1{font-size:36px;margin-bottom:6px}
+ #authIntro{font-size:13px;line-height:1.45;margin-bottom:12px}
+ .access-card form{gap:4px}
+ .access-card input{min-height:46px;padding:9px 12px}
+ .access-card label>input{margin:4px 0 6px}
+ .access-card .password-field{margin-bottom:8px}
+ .access-card .password-toggle{top:1px}
+ .access-submit{min-height:48px;margin-top:2px}
+ .access-register{margin-top:4px}
+ .access-switch{min-height:44px}
+ .is-signup .access-card form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}
+ .is-signup .access-card form>*{grid-column:1/-1}
+ .is-signup #authNameLabel{grid-column:1}
+ .is-signup #authWhatsappLabel{grid-column:2}
+ #authWhatsapp::placeholder{font-size:13px}
+}
 @media(max-width:760px){
  .access-layout{display:flex;flex-direction:column}
- .access-visual{min-height:210px;max-height:260px;padding:21px 25px}
- .access-image-caption>p:last-child{font-size:39px;margin:2px 0 0}
- .access-image-caption .project-kicker{display:none}
- .access-brand .brand-mark{width:38px;height:38px;font-size:31px}
- .access-content{padding:62px 24px 36px}
- .access-back{top:7px;left:24px}
- .access-card{margin:0 auto}
- #authIntro{margin-bottom:23px}
+ .access-visual{flex:1 0 76px;min-height:76px}
+ .access-content{flex:none}
+}
+@media(max-width:760px) and (max-height:760px){
+ .access-image-caption{display:none}
+ .is-signup .access-eyebrow{display:none}
+}
+@media(max-width:760px) and (max-height:600px){
+ .access-eyebrow{display:none}
+ .access-visual{flex-basis:60px;min-height:60px;padding-block:8px}
+ .access-back{top:8px}
+ .access-content{padding-top:12px}
+ .is-signup .access-visual{flex-basis:52px;min-height:52px;padding-block:4px}
+ .is-signup .access-back{top:4px}
+ .is-signup .access-content{padding-top:8px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ .is-signup .access-card h1{font-size:30px;margin-bottom:4px}
+ .is-signup #authIntro{margin-bottom:8px}
+ .is-signup .access-card input{min-height:44px;padding-block:7px}
+ .is-signup .access-card label>input{margin:2px 0 4px}
+ .is-signup .access-card .password-toggle{top:0}
+}
+/* Phones turned sideways keep the photo beside the form. */
+@media(max-height:500px) and (orientation:landscape){
+ .access-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+ .access-visual{min-height:100%}
+ .access-eyebrow{display:none}
+ .access-back{top:auto;bottom:16px;left:24px;right:auto}
+ .access-image-caption{display:none}
+ .access-content{padding-block:10px}
 }
 @media(prefers-reduced-motion:no-preference){.access-card{animation:access-enter .45s ease-out both}@keyframes access-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
