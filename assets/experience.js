@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const asset = (name, ext='webp') => './assets/experience/'+name+'.'+ext;
 const pressed = (el, value) => el.setAttribute('aria-pressed',String(value));
-const flight = $('flightVideo'), range = $('orbitRange');
+const flight = $('flightVideo');
 let target=0,scheduled=false,started=false,backup=false,watchdog,grid,objectURL;
 const frame=document.createElement('canvas');
 frame.id='flightFrame';
@@ -13,13 +13,17 @@ frame.setAttribute('aria-hidden','true');
 frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
 flight.after(frame);
 const ctx=frame.getContext('2d');
-const hint=$('orbitHint');
+const stage=$('descubrir');
 const manualOnly=reduce.matches||navigator.connection?.saveData;
-const normalHint=manualOnly?'Usa el control para recorrer el conjunto.':'Desliza la página o utiliza el control.';
+if(manualOnly)stage.classList.add('still');
+function still(){
+  stage.classList.add('still');
+  frame.hidden=true;
+}
 function paint(source,x,y,w,h){
   if(frame.width!==w||frame.height!==h){frame.width=w;frame.height=h}
   ctx.drawImage(source,x,y,w,h,0,0,w,h);
-  hint.textContent=normalHint;
+  frame.classList.add('visible');
   frame.dataset.position=String(target);
 }
 function paintGrid(){
@@ -37,39 +41,44 @@ function fallback(){
   if(objectURL)URL.revokeObjectURL(objectURL);
   grid=new Image();
   grid.onload=paintGrid;
-  grid.onerror=()=>{
-    range.disabled=true;
-    hint.textContent='No se pudo cargar el recorrido. Recarga la página para reintentar.';
-    $('orbitPercent').textContent='—';
-  };
+  grid.onerror=still;
   grid.src=asset('flight-grid');
 }
 function seek(){
   if(backup){paintGrid();return}
   if(!Number.isFinite(flight.duration)||flight.seeking)return;
   const time=target*Math.max(0,flight.duration-.06);
-  if(Math.abs(time-flight.currentTime)>.028){
+  // Show intermediate decoded frames even when the gesture outruns decoding.
+  if(flight.readyState>=2 && frame.dataset.time!==String(flight.currentTime)){
+    paint(flight,0,0,flight.videoWidth,flight.videoHeight);
+    frame.dataset.time=String(flight.currentTime);
+    frame.dataset.position=String(flight.currentTime/(flight.duration-.06));
+    clearTimeout(watchdog);watchdog=null;
+  }
+  if(Math.abs(time-flight.currentTime)>.016){
     if(!watchdog)watchdog=setTimeout(fallback,4000);
     flight.currentTime=time;
     return;
   }
   if(flight.readyState<2)return;
   clearTimeout(watchdog);watchdog=null;
-  paint(flight,0,0,flight.videoWidth,flight.videoHeight);
+  frame.dataset.position=String(target);
 }
 async function startFlight(){
   started=true;
-  hint.textContent='Cargando recorrido aéreo…';
+
   if(!flight.canPlayType('video/mp4'))return fallback();
-  watchdog=setTimeout(fallback,12000);
+  watchdog=setTimeout(fallback,20000);
   try{
     // Local blob allows backward seeking even when the host ignores byte ranges.
-    const response=await fetch(flight.dataset.src);
+    const response=await fetch(asset(matchMedia('(max-aspect-ratio: 3/4)').matches?'flight-portrait':'flight-wide','mp4'));
     if(!response.ok)throw Error();
     const data=await response.blob();
     if(backup)return;
     objectURL=URL.createObjectURL(data);
     flight.preload='auto';
+    clearTimeout(watchdog);
+    watchdog=setTimeout(fallback,8000);
     flight.src=objectURL;
     flight.load();
   }catch{fallback()}
@@ -77,30 +86,21 @@ async function startFlight(){
 flight.addEventListener('loadeddata',seek);
 flight.addEventListener('seeked',seek);
 flight.onerror=fallback;
-function orbit(progress,manual=false){
-  if(range.disabled)return;
-  target=Math.max(0,Math.min(1,progress));
-  range.value=Math.round(target*1000);
-  $('orbitPercent').textContent=Math.round(target*100)+'%';
-  range.setAttribute('aria-valuetext',$('orbitPercent').textContent);
-  if(!started&&(manual||(!manualOnly&&target<1)))startFlight();
-  if(started)seek();
-}
-const distance=()=>Math.max(0,$('descubrir').offsetHeight-document.querySelector('.flight-stage').offsetHeight);
-range.oninput=()=>{
-  const p=Number(range.value)/1000;
-  orbit(p,true);
-  if(!reduce.matches && distance()) window.scrollTo({top:p*distance(),behavior:'instant'});
-};
+const distance=()=>Math.max(0,stage.offsetHeight-document.querySelector('.flight-stage').offsetHeight);
 function scrollFrame(){
   scheduled=false;
   $('nav').classList.toggle('solid',scrollY>45);
-  if(!manualOnly && distance()) orbit(scrollY/distance());
+  const span=distance();
+  if(manualOnly || !span)return;
+  target=Math.max(0,Math.min(1,scrollY/span));
+  stage.classList.toggle('travelling',target>.22);
+  if(!started && target<1)startFlight();
+  if(started && scrollY<=stage.offsetHeight)seek();
 }
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(scrollFrame)}}
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',schedule);
-hint.textContent=normalHint;
+
 scrollFrame();
 
 const rooms=[
@@ -255,7 +255,43 @@ viewport.addEventListener('touchmove',event=>{
 },{passive:false});
 for(const name of ['touchend','touchcancel'])viewport.addEventListener(name,()=>{gesture=null},{passive:true});
 
-let lots=[],zoom=1;
+let lots=[],zoom=1,model,loading,show3D=false;
+const view=$('modelView');
+function flat(message=''){
+  show3D=false;
+  view.hidden=true;
+  viewport.hidden=false;
+  pressed($('modelMode'),false);pressed($('flatMode'),true);
+  $('modelStatus').textContent=message;
+  $('mapHelp').textContent='Desplaza para explorar · toca una vivienda';
+  scale(zoom,selected||{x:1024,y:437});
+}
+async function openModel(){
+  show3D=true;
+  $('modelStatus').textContent='Preparando maqueta…';
+  if(!lots.length)return;
+  try{
+    loading ||= import('./town.js');
+    const module=await loading;
+    if(!show3D)return;
+    view.hidden=false;
+    model ||= module.createTown($('town'),lots,choose,reduce,()=>flat('Vista 3D interrumpida'));
+    viewport.hidden=true;
+    pressed($('modelMode'),true);pressed($('flatMode'),false);
+    $('modelStatus').textContent='Representación conceptual';
+    $('mapHelp').textContent='Arrastra para girar · toca una vivienda';
+    model.focus(selected,block.value);
+  }catch(error){
+    loading=null;
+    flat('3D no disponible en este dispositivo. Explora el plano.');
+  }
+}
+$('modelMode').onclick=openModel;
+$('flatMode').onclick=()=>flat();
+document.querySelector('[data-model]').onclick=openModel;
+document.querySelector('.scroll-next').onclick=()=>flat();
+$('leftTurn').onclick=()=>model?.turn(-1);
+$('rightTurn').onclick=()=>model?.turn(1);
 const markers=new Map();
 function center(x,y){
   viewport.scrollTo({left:x/2048*canvas.offsetWidth-viewport.clientWidth/2,top:y/875*canvas.offsetHeight-viewport.clientHeight/2,behavior:reduce.matches?'instant':'smooth'});
@@ -267,10 +303,10 @@ function scale(value,focus){
   const width=canvas.offsetWidth;canvas.style.width=Math.round(width*zoom)+'px';
   center(focus?.x??x,focus?.y??y);
 }
-$('zoomIn').onclick=()=>scale(zoom*1.4,selected);$('zoomOut').onclick=()=>scale(zoom/1.4,selected);
+$('zoomIn').onclick=()=>show3D?model?.zoom(1.4):scale(zoom*1.4,selected);$('zoomOut').onclick=()=>show3D?model?.zoom(1/1.4):scale(zoom/1.4,selected);
 function clearSelection(){
   if(selected)markers.get(selected.id)?.classList.remove('selected');
-  selected=null;lot.value='';$('visitLot').disabled=true;$('lotTitle').textContent='Selecciona una casa';
+  selected=null;if(show3D)model?.focus(null,block.value);lot.value='';$('visitLot').disabled=true;$('lotTitle').textContent='Selecciona una casa';
   $('lotDesc').textContent='Explora cualquiera de las viviendas del conjunto.';
   $('lotKicker').textContent='Tu vivienda';
   const url=new URL(location.href);url.searchParams.delete('casa');history.replaceState(null,'',url);
@@ -293,13 +329,15 @@ function choose(h,focus=true){
   $('lotTitle').textContent='Casa '+h.id;
   $('lotDesc').textContent=(type==='esq'?'Esquinera':'Medianera')+' · '+Number(h.area_m2).toLocaleString('es-CO')+' m²';
   $('visitLot').disabled=false;
-  if(focus)scale(Math.max(zoom,1.65),h);
+  if(show3D)model?.focus(h,h.block);
+  else if(focus)scale(Math.max(zoom,1.65),h);
   const url=new URL(location.href);url.searchParams.set('casa',h.id);history.replaceState(null,'',url);
   showRoom(0);
 }
 block.onchange=()=>{
   clearSelection();const list=options();
-  if(block.value)scale(1.5,list[Math.floor(list.length/2)]);else scale(1,{x:1024,y:437});
+  if(show3D)model?.focus(null,block.value);
+  else if(block.value)scale(1.5,list[Math.floor(list.length/2)]);else scale(1,{x:1024,y:437});
 };
 lot.onchange=()=>lot.value?choose(lots.find(h=>h.id===lot.value)):clearSelection();
 $('resetMap').onclick=()=>{block.value='';block.onchange()};
@@ -320,5 +358,6 @@ fetch('./assets/implantacion-lots.json').then(r=>{if(!r.ok)throw Error();return 
   const requested=new URLSearchParams(location.search).get('casa');
   if(requested)choose(lots.find(h=>h.id===requested));
   else viewport.scrollLeft=Math.max(0,(canvas.offsetWidth-viewport.clientWidth)/2);
-}).catch(()=>{$('mapStatus').textContent='No se pudo cargar el plano. Recarga la página.'});
+  if(show3D)openModel();
+}).catch(()=>{flat();$('mapStatus').textContent='No se pudo cargar el plano. Recarga la página.'});
 })();
