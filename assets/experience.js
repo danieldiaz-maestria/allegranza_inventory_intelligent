@@ -6,26 +6,86 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const asset = (name, ext='webp') => './assets/experience/'+name+'.'+ext;
 const pressed = (el, value) => el.setAttribute('aria-pressed',String(value));
 const flight = $('flightVideo'), range = $('orbitRange');
-let target = 0, scheduled = false;
-function seek(){
-  if(!Number.isFinite(flight.duration) || flight.seeking) return;
-  const time = target * Math.max(0,flight.duration-.06);
-  if(Math.abs(time-flight.currentTime)>.025) flight.currentTime=time;
+let target=0,scheduled=false,started=false,backup=false,watchdog,grid,objectURL;
+const frame=document.createElement('canvas');
+frame.id='flightFrame';
+frame.setAttribute('aria-hidden','true');
+frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
+flight.after(frame);
+const ctx=frame.getContext('2d');
+const hint=$('orbitHint');
+const manualOnly=reduce.matches||navigator.connection?.saveData;
+const normalHint=manualOnly?'Usa el control para recorrer el conjunto.':'Desliza la página o utiliza el control.';
+function paint(source,x,y,w,h){
+  if(frame.width!==w||frame.height!==h){frame.width=w;frame.height=h}
+  ctx.drawImage(source,x,y,w,h,0,0,w,h);
+  hint.textContent=normalHint;
+  frame.dataset.position=String(target);
 }
-function orbit(progress, manual=false){
+function paintGrid(){
+  if(!grid?.naturalWidth)return;
+  const i=Math.round(target*19),w=grid.naturalWidth/5,h=grid.naturalHeight/4;
+  paint(grid,(i%5)*w,Math.floor(i/5)*h,w,h);
+}
+function fallback(){
+  if(backup)return;
+  backup=true;
+  clearTimeout(watchdog);
+  flight.onerror=null;
+  flight.removeAttribute('src');
+  flight.load();
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  grid=new Image();
+  grid.onload=paintGrid;
+  grid.onerror=()=>{
+    range.disabled=true;
+    hint.textContent='No se pudo cargar el recorrido. Recarga la página para reintentar.';
+    $('orbitPercent').textContent='—';
+  };
+  grid.src=asset('flight-grid');
+}
+function seek(){
+  if(backup){paintGrid();return}
+  if(!Number.isFinite(flight.duration)||flight.seeking)return;
+  const time=target*Math.max(0,flight.duration-.06);
+  if(Math.abs(time-flight.currentTime)>.028){
+    if(!watchdog)watchdog=setTimeout(fallback,4000);
+    flight.currentTime=time;
+    return;
+  }
+  if(flight.readyState<2)return;
+  clearTimeout(watchdog);watchdog=null;
+  paint(flight,0,0,flight.videoWidth,flight.videoHeight);
+}
+async function startFlight(){
+  started=true;
+  hint.textContent='Cargando recorrido aéreo…';
+  if(!flight.canPlayType('video/mp4'))return fallback();
+  watchdog=setTimeout(fallback,12000);
+  try{
+    // Local blob allows backward seeking even when the host ignores byte ranges.
+    const response=await fetch(flight.dataset.src);
+    if(!response.ok)throw Error();
+    const data=await response.blob();
+    if(backup)return;
+    objectURL=URL.createObjectURL(data);
+    flight.preload='auto';
+    flight.src=objectURL;
+    flight.load();
+  }catch{fallback()}
+}
+flight.addEventListener('loadeddata',seek);
+flight.addEventListener('seeked',seek);
+flight.onerror=fallback;
+function orbit(progress,manual=false){
+  if(range.disabled)return;
   target=Math.max(0,Math.min(1,progress));
   range.value=Math.round(target*1000);
   $('orbitPercent').textContent=Math.round(target*100)+'%';
   range.setAttribute('aria-valuetext',$('orbitPercent').textContent);
-  if(!flight.hasAttribute('src') && (manual || (target>0 && target<1 && !navigator.connection?.saveData))){
-    flight.src=flight.dataset.src;
-  }
-  seek();
+  if(!started&&(manual||(!manualOnly&&target<1)))startFlight();
+  if(started)seek();
 }
-flight.addEventListener('loadedmetadata',seek);
-flight.addEventListener('seeked',seek);
-flight.onloadeddata=()=>flight.classList.add('ready');
-flight.onerror=()=>{flight.classList.remove('ready');$('orbitHint').textContent='Vista fija · video no disponible';range.disabled=true};
 const distance=()=>Math.max(0,$('descubrir').offsetHeight-document.querySelector('.flight-stage').offsetHeight);
 range.oninput=()=>{
   const p=Number(range.value)/1000;
@@ -35,12 +95,12 @@ range.oninput=()=>{
 function scrollFrame(){
   scheduled=false;
   $('nav').classList.toggle('solid',scrollY>45);
-  if(!reduce.matches && distance()) orbit(scrollY/distance());
+  if(!manualOnly && distance()) orbit(scrollY/distance());
 }
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(scrollFrame)}}
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',schedule);
-if(reduce.matches || navigator.connection?.saveData) $('orbitHint').textContent='Usa el control para activar el video.';
+hint.textContent=normalHint;
 scrollFrame();
 
 const rooms=[
