@@ -15,8 +15,10 @@ button:hover{border-color:var(--oro)}:focus-visible{outline:2px solid var(--oro)
 #etiqueta{position:fixed;left:0;top:0;padding:5px 11px;background:var(--oro);color:#1b211c;font-weight:700;border-radius:4px;pointer-events:none;white-space:nowrap}
 #carga{position:fixed;inset:0;z-index:5;display:grid;place-items:center;text-align:center;background:linear-gradient(#171e18b8,#171e18e8),url(../experience/flight-wide.webp) center/cover;transition:opacity .8s}
 #carga img{width:170px;height:auto}#carga h1{font-size:clamp(36px,6vw,58px);margin:16px 20px}#carga.fuera{opacity:0;pointer-events:none}
-.barra{height:3px;width:min(300px,70vw);margin:22px auto 0;background:#ffffff2e}.barra i{display:block;height:100%;width:0;background:var(--oro)}
+/* mismo círculo de carga que #sessionLoader en inventario.html */
+.giro{display:block;width:30px;height:30px;margin:22px auto 0;border:2px solid #ffffff35;border-top-color:#d7bf9c;border-radius:50%;animation:giro .9s linear infinite}@keyframes giro{to{transform:rotate(360deg)}}
+#carga .giro+p{margin-top:22px}#carga.fallo .giro{display:none}#entrar .giro{display:inline-block;width:16px;height:16px;margin:0 9px 0 0;vertical-align:-3px;border-color:#1b211c40;border-top-color:#1b211c}
 #panel.ancho{width:auto;max-width:calc(100% - 36px);padding:12px 16px}.ancho .fila{margin-top:10px}.ancho .cab{margin:0}
 @media(min-width:641px){#vDentro{display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center}#vDentro .cab{gap:16px}#vDentro>.chips{margin-top:0}#lugares,#ayuda{grid-column:1/-1}#lugares.chips{margin-top:10px}}
 @media(max-width:640px){#panel,#panel.ancho{left:8px;right:8px;bottom:8px;width:auto;max-width:none;padding:14px}h1{font-size:25px}header{padding:10px 12px}header img{width:92px}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips button{flex:none}.fila{margin-top:10px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.giro{animation:none}}
