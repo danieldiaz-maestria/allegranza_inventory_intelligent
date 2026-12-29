@@ -720,6 +720,42 @@ async function maintenanceScreen(browser){
   console.log('PASS maintenance access and superadmin switch');
  }finally{await context.close()}
 }
+async function houseTour(browser,width,offline3D=false){
+ const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
+ await mockApi(context);
+ if(offline3D)await context.addInitScript(()=>{
+  const original=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(kind,...rest){
+   return kind.startsWith('webgl')?null:original.call(this,kind,...rest);
+  };
+ });
+ try{
+  const page=await context.newPage();
+  await page.goto(ROOT+'/?casa=J05#explorar');
+  await page.click('#visitLot');
+  await page.waitForFunction(()=>document.querySelector('#houseMode').disabled || document.querySelector('#housePins button'));
+  if(offline3D){
+   assert.ok(await page.isDisabled('#houseMode'));
+   assert.ok(await page.isVisible('#roomShell'));
+   await page.click('#roomNext');
+   assert.equal(await page.innerText('#roomTitle'),'Sala y comedor');
+  }else{
+   assert.ok(await page.isVisible('#houseCanvas'));
+   assert.match(await page.innerText('#houseStatus'),/J05.*Esquinera/);
+   await page.click('[data-level="2"]');
+   await page.click('#houseRight');await page.click('#houseIn');await page.click('#houseTop');
+   await page.click('#housePins button[aria-label="Ver Baño"]');
+   assert.equal(await page.innerText('#roomTitle'),'Baño');
+   await page.click('#houseMode');await page.click('[data-type="med"]');
+   await page.click('#houseReset');await page.click('[data-floor="1"]');
+   await page.click('#housePins button[aria-label="Ver Cocina"]');
+   assert.equal(await page.innerText('#roomTitle'),'Cocina');
+   assert.equal(await page.getAttribute('#floorImage','src'),'./assets/experience/med-1.webp');
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  console.log('PASS house tour',width,offline3D?'fallback':'3D');
+ }finally{await context.close()}
+}
 async function staticCover(browser,width){
  const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'no-preference'});
  await mockApi(context);
@@ -752,6 +788,9 @@ async function main(){
  try{
   await waitServer();
   browser=await chromium.launch({headless:true});
+  await houseTour(browser,390);
+  await houseTour(browser,1440);
+  await houseTour(browser,390,true);
   await staticCover(browser,1440);
   await staticCover(browser,390);
   await maintenanceScreen(browser);
