@@ -5,6 +5,7 @@
  let mode='signin';
  function setMode(next){
   mode=next;const signup=mode==='signup';
+  document.body.classList.toggle('is-signup',signup);
   ui('authTitle').textContent=signup?'Crear cuenta':'Iniciar sesión';
   ui('authIntro').textContent=signup?'Regístrate y confirma tu correo. Administración habilitará tu acceso como vendedor.':'Accede con tu cuenta para continuar al sistema de Allegranza.';
   ui('authSubmit').textContent=signup?'Crear cuenta':'Iniciar sesión';
