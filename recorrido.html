@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html data-site="pending" lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allegranza · Recorrido 3D</title>
+<meta name="theme-color" content="#171e18"><meta name="description" content="Recorre Allegranza en 3D: vuela sobre el conjunto, elige una de las 125 casas y camina por sus dos pisos.">
+<link rel="stylesheet" href="./assets/recorrido/recorrido.css">
+<script type="importmap">{"imports":{"three":"./assets/recorrido/lib/three.module.min.js"}}</script>
+<style>
+html[data-site] {background:#19271f}
+html[data-site="pending"] body,html[data-site="blocked"] body>:not(#maintenanceScreen),html:not([data-site="blocked"]) #maintenanceScreen,#siteControl[hidden],.access-register[hidden]{display:none!important}
+html[data-site="blocked"] body{display:block!important;margin:0!important;overflow:auto!important}
+#maintenanceScreen{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;padding:24px;text-align:center;color:#fffaf1;background:linear-gradient(#10261ccc,#101e16de),url('./assets/project/fachadas-ocaso.webp') center/cover;font:16px/1.6 system-ui}
+#maintenanceScreen img{width:200px;margin:auto}
+#maintenanceScreen h1{font:normal clamp(36px,6vw,80px)/1.1 Georgia,serif;margin:24px 0}
+#maintenanceScreen a,#maintenanceScreen button{display:inline-block;font:14px system-ui;color:#edd7a9;background:none;border:0;cursor:pointer;text-decoration:underline;margin:24px 12px}
+#siteControl{padding:20px;margin-bottom:20px}
+#siteControl label{display:flex;align-items:center;gap:12px;font-weight:600}
+#siteControl input{width:20px;height:20px;accent-color:#216650}
+</style>
+<script defer src="./assets/auth-client.js?v=20261216-split"></script><script defer src="./assets/site-control.js?v=1"></script>
+</head><body>
+<section id="maintenanceScreen"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza"><h1 id="maintenanceTitle">Sitio en mantenimiento</h1><p id="maintenanceText">Estamos trabajando en Allegranza. Volveremos pronto.</p><a href="./acceso.html?interno=1">Acceso interno</a><button id="siteRetry" type="button">Reintentar</button></div></section>
+<canvas id="lienzo" aria-label="Vista 3D del conjunto. Usa los selectores para elegir una casa."></canvas>
+<div id="etiqueta" hidden></div>
+<header><a href="./index.html" aria-label="Allegranza, volver al inicio"><img src="./assets/project/logo-allegranza-vector.svg" alt="Allegranza" width="491" height="276"></a><div class="luz" role="group" aria-label="Luz"><button id="dia" aria-pressed="true">Día</button><button id="tarde" aria-pressed="false">Atardecer</button></div></header>
+<section id="carga"><div><img src="./assets/project/logo-allegranza-vector.svg" alt="" width="491" height="276"><h1>Recorre Allegranza</h1><div class="barra"><i id="avance"></i></div><p id="cargaTexto" role="status">Preparando el conjunto…</p></div></section>
+<main id="panel" hidden>
+  <div id="vConjunto">
+    <h1>Elige una casa</h1><p>Toca una casa o búscala por su número.</p>
+    <div class="fila"><label>Manzana<select id="manzana"></select></label><label>Casa<select id="casa"></select></label></div>
+    <div class="fila chips"><button data-lugar="conjunto">Todo el conjunto</button><button data-lugar="social">Zona social</button><button data-lugar="porteria">Portería</button></div>
+  </div>
+  <div id="vCasa" hidden>
+    <h1 id="cTitulo"></h1><p id="cDatos"></p>
+    <div class="fila"><button id="entrar" class="oro">Entrar a la casa</button><button class="volver">Volver al conjunto</button></div>
+  </div>
+  <div id="vDentro" hidden>
+    <div class="fila cab"><h1 id="dTitulo"></h1><button class="volver">Salir</button></div>
+    <div class="fila chips" role="group" aria-label="Vistas"><button data-vista="fachada">Fachada</button><button data-vista="p1">Piso 1</button><button data-vista="p2">Piso 2</button><button data-vista="caminar">Caminar</button></div>
+    <div class="fila chips" id="lugares" hidden></div>
+    <p id="ayuda"></p>
+  </div>
+</main>
+<script type="module" src="./assets/recorrido/recorrido.js"></script>
+</body></html>

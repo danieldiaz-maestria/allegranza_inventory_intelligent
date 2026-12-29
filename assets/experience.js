@@ -205,7 +205,6 @@ async function openModel(){
 }
 $('modelMode').onclick=openModel;
 $('flatMode').onclick=()=>flat();
-document.querySelector('[data-model]').onclick=openModel;
 document.querySelector('.scroll-next').onclick=()=>flat();
 $('leftTurn').onclick=()=>model?.turn(-1);
 $('rightTurn').onclick=()=>model?.turn(1);
