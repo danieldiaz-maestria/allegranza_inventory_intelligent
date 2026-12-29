@@ -720,27 +720,30 @@ async function maintenanceScreen(browser){
   console.log('PASS maintenance access and superadmin switch');
  }finally{await context.close()}
 }
-async function flightFrames(browser,width,failVideo){
+async function staticCover(browser,width){
  const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'no-preference'});
  await mockApi(context);
- if(failVideo)await context.route('**/flight-portrait.mp4',route=>route.abort());
  try{
-  const page=await context.newPage();
+  const page=await context.newPage(), motion=[];
+  page.on('request',r=>{
+   if(/\/(flight-grid\.webp|(?:flight-wide|flight-portrait|orbit)\.mp4)/.test(r.url()))motion.push(r.url());
+  });
   await page.goto(ROOT+'/');
-  async function sample(percent){
-   await page.evaluate(({percent})=>{
-    window.scrollTo({top:(document.querySelector('.flight').offsetHeight-document.querySelector('.flight-stage').offsetHeight)*percent/100,behavior:'instant'});
-   },{percent});
-   await page.waitForFunction(p=>Math.abs(Number(document.querySelector('#flightFrame')?.dataset.position)-p/100)<.005,percent,{timeout:18000});
-   return page.locator('#flightFrame').evaluate(el=>{
-    const c=document.createElement('canvas');c.width=32;c.height=24;
-    const ctx=c.getContext('2d');ctx.drawImage(el,0,0,32,24);return c.toDataURL();
-   });
+  await page.waitForSelector('.lot-marker',{state:'attached'});
+  const poster=page.locator('#flightPoster');
+  await poster.evaluate(img=>img.decode());
+  const src=await poster.evaluate(img=>img.currentSrc);
+  assert.ok(src.endsWith(width===390?'flight-portrait.webp':'flight-wide.webp'));
+  assert.equal(await page.locator('.flight-visual canvas,.flight-visual video').count(),0);
+  for(const top of [80,200,920,0]){
+   await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),top);
+   await page.waitForFunction(top=>document.querySelector('#nav').classList.contains('solid')===(top>45)
+     && document.querySelector('#descubrir').classList.contains('travelling')===(top>144),top);
+   assert.equal(await poster.evaluate(img=>img.currentSrc),src);
+   if(top===920)assert.ok((await page.locator('#llegar').boundingBox()).y<800);
   }
-  await page.waitForSelector('#flightFrame');
-  const first=await sample(10), last=await sample(77),back=await sample(20);
-  assert.notEqual(first,last);assert.notEqual(last,back);
-  console.log('PASS aerial frames forward and reverse',width,await page.locator('#flightFrame').evaluate(c=>c.width));
+  assert.deepEqual(motion,[]);
+  console.log('PASS static aerial cover and scroll transitions',width);
  }finally{await context.close()}
 }
 async function main(){
@@ -749,9 +752,8 @@ async function main(){
  try{
   await waitServer();
   browser=await chromium.launch({headless:true});
-  await flightFrames(browser,1440,false);
-  await flightFrames(browser,390,false);
-  await flightFrames(browser,390,true);
+  await staticCover(browser,1440);
+  await staticCover(browser,390);
   await maintenanceScreen(browser);
   await homeScroll(browser,390);
   await homeScroll(browser,1440);

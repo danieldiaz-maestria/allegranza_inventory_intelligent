@@ -5,97 +5,14 @@ const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const asset = (name, ext='webp') => './assets/experience/'+name+'.'+ext;
 const pressed = (el, value) => el.setAttribute('aria-pressed',String(value));
-const flight = $('flightVideo');
-let target=0,scheduled=false,started=false,backup=false,watchdog,grid,objectURL;
-const frame=document.createElement('canvas');
-frame.id='flightFrame';
-frame.setAttribute('aria-hidden','true');
-frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
-flight.after(frame);
-const ctx=frame.getContext('2d');
 const stage=$('descubrir');
-const manualOnly=reduce.matches||navigator.connection?.saveData;
-if(manualOnly)stage.classList.add('still');
-function still(){
-  stage.classList.add('still');
-  frame.hidden=true;
-}
-function paint(source,x,y,w,h){
-  if(frame.width!==w||frame.height!==h){frame.width=w;frame.height=h}
-  ctx.drawImage(source,x,y,w,h,0,0,w,h);
-  frame.classList.add('visible');
-  frame.dataset.position=String(target);
-}
-function paintGrid(){
-  if(!grid?.naturalWidth)return;
-  const i=Math.round(target*19),w=grid.naturalWidth/5,h=grid.naturalHeight/4;
-  paint(grid,(i%5)*w,Math.floor(i/5)*h,w,h);
-}
-function fallback(){
-  if(backup)return;
-  backup=true;
-  clearTimeout(watchdog);
-  flight.onerror=null;
-  flight.removeAttribute('src');
-  flight.load();
-  if(objectURL)URL.revokeObjectURL(objectURL);
-  grid=new Image();
-  grid.onload=paintGrid;
-  grid.onerror=still;
-  grid.src=asset('flight-grid');
-}
-function seek(){
-  if(backup){paintGrid();return}
-  if(!Number.isFinite(flight.duration)||flight.seeking)return;
-  const time=target*Math.max(0,flight.duration-.06);
-  // Show intermediate decoded frames even when the gesture outruns decoding.
-  if(flight.readyState>=2 && frame.dataset.time!==String(flight.currentTime)){
-    paint(flight,0,0,flight.videoWidth,flight.videoHeight);
-    frame.dataset.time=String(flight.currentTime);
-    frame.dataset.position=String(flight.currentTime/(flight.duration-.06));
-    clearTimeout(watchdog);watchdog=null;
-  }
-  if(Math.abs(time-flight.currentTime)>.016){
-    if(!watchdog)watchdog=setTimeout(fallback,4000);
-    flight.currentTime=time;
-    return;
-  }
-  if(flight.readyState<2)return;
-  clearTimeout(watchdog);watchdog=null;
-  frame.dataset.position=String(target);
-}
-async function startFlight(){
-  started=true;
-
-  if(!flight.canPlayType('video/mp4'))return fallback();
-  watchdog=setTimeout(fallback,20000);
-  try{
-    // Local blob allows backward seeking even when the host ignores byte ranges.
-    const response=await fetch(asset(matchMedia('(max-aspect-ratio: 3/4)').matches?'flight-portrait':'flight-wide','mp4'));
-    if(!response.ok)throw Error();
-    const data=await response.blob();
-    if(backup)return;
-    objectURL=URL.createObjectURL(data);
-    flight.preload='auto';
-    clearTimeout(watchdog);
-    watchdog=setTimeout(fallback,8000);
-    flight.src=objectURL;
-    flight.load();
-  }catch{fallback()}
-}
-flight.addEventListener('loadeddata',seek);
-flight.addEventListener('seeked',seek);
-flight.onerror=fallback;
-const distance=()=>Math.max(0,stage.offsetHeight-document.querySelector('.flight-stage').offsetHeight);
+const still=reduce.matches || navigator.connection?.saveData;
+if(still)stage.classList.add('still');
+let scheduled=false;
 function scrollFrame(){
   scheduled=false;
   $('nav').classList.toggle('solid',scrollY>45);
-  const span=distance();
-  if(manualOnly || !span)return;
-  target=Math.max(0,Math.min(1,scrollY/span));
-  stage.classList.toggle('travelling',target>.22);
-  if(!started && target<1)startFlight();
-  if(started && scrollY<=stage.offsetHeight)seek();
+  stage.classList.toggle('travelling',!still && scrollY>innerHeight*.18);
 }
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(scrollFrame)}}
 window.addEventListener('scroll',schedule,{passive:true});
